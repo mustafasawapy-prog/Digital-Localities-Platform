@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة القيادات والرقابة - منصة المحليات الرقمية</title>
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Cairo', sans-serif; }</style>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div class="bg-slate-800 p-6 text-center border-b-4 border-amber-500">
+            <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" class="w-24 h-24 object-contain bg-white rounded-2xl p-1.5 mx-auto mb-3 shadow-lg border-2 border-amber-400">
+            <h1 class="text-2xl font-extrabold text-amber-400">منصة المحليات الرقمية 🇪🇬</h1>
+            <p class="text-xs text-slate-300 mt-1">بوابة الدخول الخاصة بالقيادات التنفيذية والجهات الرقابية</p>
+        </div>
+
+        <div class="p-6">
+            {% if error %}
+            <div class="bg-red-50 border border-red-400 text-red-700 px-4 py-2.5 rounded-lg text-xs font-bold mb-4">
+                ⚠️ {{ error }}
+            </div>
+            {% endif %}
+
+            <form action="/gov-portal-2027" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">اسم المستخدم</label>
+                    <input type="text" id="usernameInput" name="username" required placeholder="أدخل اسم المستخدم" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">كلمة المرور</label>
+                    <input type="password" id="passwordInput" name="password" required placeholder="••••••••" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3 rounded-xl shadow transition">
+                    دخول إلى لوحة القيادة والرقابة
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-100">
+                <p class="text-xs font-bold text-slate-500 mb-2 text-center">حسابات تجريبية جاهزة لاختبار الصلاحيات (اضغط للتعبئة):</p>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <button type="button" onclick="fillDemo('admin', 'admin123')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold p-2 rounded-lg text-right">
+                        🔑 أدمن الوزارة (إنشاء حسابات)
+                    </button>
+                    <button type="button" onclick="fillDemo('mokattam_head', '123456')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold p-2 rounded-lg text-right">
+                        🛠️ رئيس حي المقطم (تنفيذي)
+                    </button>
+                    <button type="button" onclick="fillDemo('mokattam_council', '123456')" class="bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold p-2 rounded-lg text-right">
+                        ⚖️ عضو مجلس محلي المقطم
+                    </button>
+                    <button type="button" onclick="fillDemo('cairo_gov', '123456')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold p-2 rounded-lg text-right">
+                        🏛️ السيد محافظ القاهرة
+                    </button>
+                    <button type="button" onclick="fillDemo('minister', '123456')" class="bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold p-2 rounded-lg text-right">
+                        🇪🇬 وزير التنمية المحلية
+                    </button>
+                    <button type="button" onclick="fillDemo('aca_inspector', '123456')" class="bg-red-50 hover:bg-red-100 text-red-900 font-bold p-2 rounded-lg text-right">
+                        🛡️ هيئة الرقابة الإدارية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillDemo(u, p) {
+            document.getElementById('usernameInput').value = u;
+            document.getElementById('passwordInput').value = p;
+        }
+    </script>
+</body>
+</html>

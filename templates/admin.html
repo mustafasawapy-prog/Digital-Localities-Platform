@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الحسابات والصلاحيات - منصة المحليات الرقمية</title>
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Cairo', sans-serif; }</style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <nav class="bg-slate-900 text-white shadow-lg border-b-2 border-amber-500">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3.5">
+                <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" class="w-12 h-12 object-contain bg-white rounded-xl p-1 shadow border border-amber-400">
+                <div>
+                    <h1 class="text-xl font-extrabold text-amber-400">إدارة الحسابات والصلاحيات (وزارة التنمية المحلية)</h1>
+                    <p class="text-xs text-slate-300">إنشاء حسابات الموظفين التنفيذيين لكل حي بشكل منفصل والجهات الرقابية</p>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <a href="/dashboard" class="bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-lg text-xs">العودة للداش بورد</a>
+                <a href="/logout" class="bg-red-600 text-white font-bold px-4 py-2 rounded-lg text-xs">تسجيل خروج</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-lg font-extrabold text-slate-900 mb-4 border-b pb-2">➕ إنشاء حساب موظف حي / مسؤول</h2>
+
+            {% if msg %}
+            <div class="bg-emerald-50 border border-emerald-400 text-emerald-800 px-3 py-2 rounded-lg text-xs font-bold mb-4">
+                ✓ {{ msg }}
+            </div>
+            {% endif %}
+
+            <form action="/admin/create-user" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم الموظف والصفة الوظيفية *</label>
+                    <input type="text" name="full_name" required placeholder="مثال: م. أحمد سعيد - مسؤول متابعة حي المعادي" class="w-full border rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم للدخول *</label>
+                        <input type="text" name="username" required placeholder="maadi_emp" class="w-full border rounded-lg px-3 py-2 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور *</label>
+                        <input type="text" name="password" required placeholder="123456" class="w-full border rounded-lg px-3 py-2 text-sm font-mono">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الدور الوظيفي والصلاحية *</label>
+                    <select id="roleSelect" name="role" onchange="handleRoleChange()" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white font-bold">
+                        <option value="district_exec">🛠️ موظف تنفيذي / رئيس حي (تحديث الحالة وكتابة تفاصيل الحل)</option>
+                        <option value="local_council">⚖️ عضو مجلس محلي منتخب (رقابة على مستوى الحي)</option>
+                        <option value="governor">🏛️ السيد المحافظ (إشراف كامل على المحافظة)</option>
+                        <option value="parliament">📜 عضو مجلس نواب (رقابة برلمانية)</option>
+                        <option value="ministry">🇪🇬 قيادة بوزارة التنمية المحلية (إشراف قومي)</option>
+                        <option value="caa">💰 عضو الجهاز المركزي للمحاسبات (رقابة مالية)</option>
+                        <option value="aca">🛡️ عضو هيئة الرقابة الإدارية (رقابة إدارية)</option>
+                        <option value="admin">🔑 مدير نظام (Admin)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">1. المحافظة التابع لها الموظف *</label>
+                        <select id="adminGovSelect" name="governorate" onchange="updateAdminDistricts()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white font-bold">
+                            <option value="الكل">الكل (مستوى الجمهورية)</option>
+                            <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option>
+                            <option value="القليوبية">القليوبية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option>
+                            <option value="الغربية">الغربية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option>
+                            <option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option>
+                            <option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option>
+                            <option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option>
+                            <option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option>
+                            <option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option>
+                            <option value="الوادي الجديد">الوادي الجديد</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-800 mb-1">2. الحي / المركز المخصص له (معزول عن باقي الأحياء) *</label>
+                        <select id="adminDistSelect" name="district" class="w-full border-2 border-amber-400 rounded-lg px-2.5 py-2 text-xs bg-white font-bold">
+                            <option value="الكل">الكل (جميع أحياء المحافظة)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2.5 rounded-xl text-sm shadow">
+                    إنشاء وتفعيل حساب الموظف
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-extrabold text-slate-900 mb-4 border-b pb-2">👥 حسابات الموظفين والقيادات المفعلة ({{ users|length }})</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs">
+                    <thead class="bg-slate-100 text-slate-700">
+                        <tr>
+                            <th class="p-3">الموظف / المسؤول</th>
+                            <th class="p-3">اسم المستخدم</th>
+                            <th class="p-3">الدور والصلاحية</th>
+                            <th class="p-3">الحي / النطاق الجغرافي</th>
+                            <th class="p-3">الحالة</th>
+                            <th class="p-3">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for u in users %}
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-bold">{{ u.full_name }}</td>
+                            <td class="p-3 font-mono text-blue-700 font-bold">{{ u.username }}</td>
+                            <td class="p-3">{{ u.role_title }}</td>
+                            <td class="p-3 font-semibold"><span class="bg-slate-100 px-2 py-1 rounded">{{ u.governorate }} - {{ u.district }}</span></td>
+                            <td class="p-3">
+                                {% if u.is_active %}<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">مفعل</span>{% else %}<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">موقوف</span>{% endif %}
+                            </td>
+                            <td class="p-3">
+                                {% if u.username != 'admin' %}
+                                <form action="/admin/toggle-user/{{ u.id }}" method="post">
+                                    <button type="submit" class="text-xs underline font-bold {{ 'text-red-600' if u.is_active else 'text-emerald-600' }}">{{ 'إيقاف الحساب' if u.is_active else 'إعادة تفعيل' }}</button>
+                                </form>
+                                {% else %}<span class="text-slate-400">حساب رئيسي</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const egyptDistricts = {
+            "القاهرة": ["حي المقطم", "حي المعادي", "حي طرة", "حي البساتين", "حي دار السلام", "حي مصر القديمة", "حي السيدة زينب", "حي الخليفة", "حي عابدين", "حي وسط القاهرة", "حي غرب القاهرة", "حي بولاق", "حي الأزبكية", "حي الموسكي", "حي باب الشعرية", "حي الوايلي", "حي منشأة ناصر", "حي شرق مدينة نصر", "حي غرب مدينة نصر", "حي مصر الجديدة", "حي النزهة", "حي عين شمس", "حي المطرية", "حي الزيتون", "حي حدائق القبة", "حي الأميرية", "حي الزاوية الحمراء", "حي الشرابية", "حي شبرا", "حي روض الفرج", "حي الساحل", "حي السلام أول", "حي السلام ثان", "حي المرج", "حي حلوان", "حي المعصرة", "حي التبين", "حي 15 مايو", "مدينة القاهرة الجديدة (التجمع)", "مدينة الشروق", "مدينة بدر", "العاصمة الإدارية الجديدة"],
+            "الجيزة": ["حي الدقي", "حي العجوزة", "حي شمال الجيزة (إمبابة)", "حي المنيرة الغربية", "حي الوراق", "حي بولاق الدكرور", "حي العمرانية", "حي الطالبية", "حي الهرم", "حي جنوب الجيزة", "مدينة 6 أكتوبر", "مدينة حدائق أكتوبر", "مدينة الشيخ زايد", "مركز الجيزة (أبو النمرس)", "مركز الحوامدية", "مركز البدرشين", "مركز العياط", "مركز الصف", "مركز أطفيح", "مركز أوسيم", "مركز كرداسة", "مركز منشأة القناطر", "مركز الواحات البحرية"],
+            "الإسكندرية": ["حي المنتزه أول", "حي المنتزه ثان", "حي شرق", "حي وسط", "حي الجمرك", "حي غرب", "حي العجمي", "حي العامرية أول", "حي العامرية ثان", "مدينة برج العرب الجديدة", "مركز برج العرب"],
+            "القليوبية": ["مدينة بنها", "مركز بنها", "حي شرق شبرا الخيمة", "حي غرب شبرا الخيمة", "مركز ومدينة قليوب", "مركز ومدينة القناطر الخيرية", "مركز ومدينة الخانكة", "مدينة الخصوص", "مدينة العبور", "مركز ومدينة طوخ", "مدينة قها", "مركز ومدينة كفر شكر", "مركز ومدينة شبين القناطر"],
+            "الدقهلية": ["حي شرق المنصورة", "حي غرب المنصورة", "مركز المنصورة", "مركز ومدينة طلخا", "مركز ومدينة ميت غمر", "مركز ومدينة السنبلاوين", "مركز ومدينة بلقاس", "مركز ومدينة دكرنس", "مركز ومدينة المنزلة", "مركز ومدينة شربين", "مركز ومدينة أجا", "مركز ومدينة منية النصر", "مركز ومدينة بني عبيد", "مركز ومدينة المطرية", "مدينة جمصة", "مركز ومدينة تمي الأمديد", "مركز ومدينة ميت سلسيل", "مركز ومدينة الجمالية", "مركز ومدينة محلة دمنة", "مدينة الكردي"],
+            "الشرقية": ["حي أول الزقازيق", "حي ثان الزقازيق", "مركز الزقازيق", "مدينة العاشر من رمضان", "مركز ومدينة بلبيس", "مركز ومدينة منيا القمح", "مركز ومدينة فاقوس", "مركز ومدينة أبو حماد", "مركز ومدينة الحسينية", "مركز ومدينة أبو كبير", "مركز ومدينة ههيا", "مركز ومدينة كفر صقر", "مركز ومدينة أولاد صقر", "مركز ومدينة ديرب نجم", "مركز ومدينة مشتول السوق", "مركز ومدينة الإبراهيمية", "مدينة القرين", "مدينة القنايات", "مدينة الصالحية الجديدة", "مركز منشأة أبو عمر", "مركز صان الحجر"],
+            "الغربية": ["حي أول طنطا", "حي ثان طنطا", "مركز طنطا", "حي أول المحلة الكبرى", "حي ثان المحلة الكبرى", "مركز المحلة الكبرى", "مركز ومدينة كفر الزيات", "مركز ومدينة زفتى", "مركز ومدينة السنطة", "مركز ومدينة قطور", "مركز ومدينة بسيون", "مركز ومدينة سمنود"],
+            "المنوفية": ["حي شرق شبين الكوم", "حي غرب شبين الكوم", "مركز شبين الكوم", "مدينة السادات", "مركز ومدينة منوف", "مركز ومدينة أشمون", "مركز ومدينة الباجور", "مركز ومدينة قويسنا", "مركز ومدينة بركة السبع", "مركز ومدينة تلا", "مركز ومدينة الشهداء", "مدينة سرس الليان"],
+            "البحيرة": ["مركز ومدينة دمنهور", "مركز ومدينة كفر الدوار", "مركز ومدينة إيتاي البارود", "مركز ومدينة كوم حمادة", "مركز ومدينة بدر", "مركز ومدينة وادي النطرون", "مركز ومدينة أبو المطامير", "مركز ومدينة حوش عيسى", "مركز ومدينة الدلنجات", "مركز ومدينة رشيد", "مركز ومدينة إدكو", "مركز ومدينة المحمودية", "مركز ومدينة شبراخيت", "مركز ومدينة الرحمانية", "مركز ومدينة أبو حمص", "مدينة النوبارية الجديدة"],
+            "كفر الشيخ": ["مركز ومدينة كفر الشيخ", "مركز ومدينة دسوق", "مركز ومدينة فوه", "مركز ومدينة مطوبس", "مركز ومدينة قلين", "مركز ومدينة سيدي سالم", "مركز ومدينة الرياض", "مركز ومدينة بيلا", "مركز ومدينة الحامول", "مركز ومدينة بلطيم", "مدينة مصيف بلطيم", "مدينة سيدي غازي", "مدينة برج البرلس", "مدينة مسير"],
+            "دمياط": ["مركز ومدينة دمياط", "مدينة دمياط الجديدة", "مدينة رأس البر", "مركز ومدينة فارسكور", "مركز ومدينة الزرقا", "مركز ومدينة كفر سعد", "مركز ومدينة كفر البطيخ", "مدينة السرو", "مدينة عزبة البرج", "مدينة ميت أبو غالب", "مدينة الروضة"],
+            "بورسعيد": ["حي الشرق", "حي العرب", "حي المناخ", "حي الضواحي", "حي الزهور", "حي الجنوب", "حي الغرب", "مدينة بورفؤاد"],
+            "الإسماعيلية": ["حي أول الإسماعيلية", "حي ثان الإسماعيلية", "حي ثالث الإسماعيلية", "مركز الإسماعيلية", "مركز ومدينة فايد", "مركز ومدينة القنطرة شرق", "مركز ومدينة القنطرة غرب", "مركز ومدينة التل الكبير", "مركز ومدينة أبو صوير", "مركز ومدينة القصاصين"],
+            "السويس": ["حي السويس", "حي الأربعين", "حي عتاقة", "حي الجناين", "حي فيصل"],
+            "الفيوم": ["حي شرق الفيوم", "حي غرب الفيوم", "مركز الفيوم", "مدينة الفيوم الجديدة", "مركز ومدينة سنورس", "مركز ومدينة إطسا", "مركز ومدينة طامية", "مركز ومدينة أبشواي", "مركز ومدينة يوسف الصديق"],
+            "بني سويف": ["مركز ومدينة بني سويف", "مدينة بني سويف الجديدة", "مركز ومدينة الواسطى", "مركز ومدينة ناصر", "مركز ومدينة إهناسيا", "مركز ومدينة ببا", "مركز ومدينة سمسطا", "مركز ومدينة الفشن"],
+            "المنيا": ["مركز ومدينة المنيا", "مدينة المنيا الجديدة", "مركز ومدينة العدوة", "مركز ومدينة مغاغة", "مركز ومدينة بني مزار", "مركز ومدينة مطاي", "مركز ومدينة سمالوط", "مركز ومدينة أبو قرقاص", "مركز ومدينة ملوي", "مركز ومدينة دير مواس"],
+            "أسيوط": ["حي شرق أسيوط", "حي غرب أسيوط", "مركز أسيوط", "مدينة أسيوط الجديدة", "مركز ومدينة ديروط", "مركز ومدينة القوصية", "مركز ومدينة أبنوب", "مركز ومدينة منفلوط", "مركز ومدينة الفتح", "مركز ومدينة أبو تيج", "مركز ومدينة الغنايم", "مركز ومدينة ساحل سليم", "مركز ومدينة البداري", "مركز ومدينة صدفا"],
+            "سوهاج": ["حي شرق سوهاج", "حي غرب سوهاج", "مركز سوهاج", "مدينة سوهاج الجديدة", "مركز ومدينة أخميم", "مدينة أخميم الجديدة", "مركز ومدينة البلينا", "مركز ومدينة المراغة", "مركز ومدينة المنشأة", "مركز ومدينة دار السلام", "مركز ومدينة جرجا", "مركز ومدينة جهينة", "مركز ومدينة ساقلتة", "مركز ومدينة طما", "مركز ومدينة طهطا", "مركز ومدينة العسيرات"],
+            "قنا": ["مركز ومدينة قنا", "مدينة قنا الجديدة", "مركز ومدينة أبو تشت", "مركز ومدينة فرشوط", "مركز ومدينة نجع حمادي", "مركز ومدينة الوقف", "مركز ومدينة دشنا", "مركز ومدينة قفط", "مركز ومدينة قوص", "مركز ومدينة نقادة"],
+            "الأقصر": ["مدينة الأقصر", "مدينة طيبة الجديدة", "مركز ومدينة الزينية", "مركز ومدينة البياضية", "مركز ومدينة القرنة", "مركز ومدينة أرمنت", "مركز ومدينة إسنا"],
+            "أسوان": ["مركز ومدينة أسوان", "مدينة أسوان الجديدة", "مركز ومدينة دراو", "مركز ومدينة كوم أمبو", "مركز ومدينة نصر النوبة", "مركز ومدينة إدفو", "مدينة أبو سمبل السياحية", "مدينة السباعية", "مدينة البصيلية", "مدينة الرديسية", "مدينة كلابشة"],
+            "البحر الأحمر": ["حي شمال الغردقة", "حي جنوب الغردقة", "مدينة رأس غارب", "مدينة سفاجا", "مدينة القصير", "مدينة مرسى علم", "مدينة الشلاتين", "مدينة حلايب"],
+            "مطروح": ["مركز ومدينة مرسى مطروح", "مركز ومدينة الحمام", "مركز ومدينة العلمين", "مدينة العلمين الجديدة", "مركز ومدينة الضبعة", "مركز ومدينة النجيلة", "مركز ومدينة سيدي براني", "مركز ومدينة السلوم", "مركز ومدينة سيوة"],
+            "الوادي الجديد": ["مركز ومدينة الخارجة", "مركز ومدينة الداخلة", "مركز ومدينة الفرافرة", "مركز ومدينة باريس", "مركز ومدينة بلاط"],
+            "شمال سيناء": ["مركز ومدينة العريش", "مركز ومدينة الشيخ زويد", "مركز ومدينة رفح", "مركز ومدينة بئر العبد", "مركز ومدينة الحسنة", "مركز ومدينة نخل"],
+            "جنوب سيناء": ["مدينة الطور", "مدينة شرم الشيخ", "مدينة دهب", "مدينة نويبع", "مدينة طابا", "مدينة سانت كاترين", "مدينة أبو رديس", "مدينة أبو زنيمة", "مدينة رأس سدر"]
+        };
+
+        function updateAdminDistricts() {
+            const gov = document.getElementById('adminGovSelect').value;
+            const distSelect = document.getElementById('adminDistSelect');
+            distSelect.innerHTML = "";
+            if (gov === "الكل") {
+                const opt = document.createElement("option");
+                opt.value = "الكل"; opt.textContent = "الكل (جميع محافظات الجمهورية)";
+                distSelect.appendChild(opt);
+                return;
+            }
+            const allOpt = document.createElement("option");
+            allOpt.value = "الكل"; allOpt.textContent = "الكل (كافة أحياء محافظة " + gov + ")";
+            distSelect.appendChild(allOpt);
+            (egyptDistricts[gov] || []).forEach(d => {
+                const opt = document.createElement("option");
+                opt.value = d; opt.textContent = d;
+                distSelect.appendChild(opt);
+            });
+        }
+        function handleRoleChange() {
+            const role = document.getElementById('roleSelect').value;
+            const govSelect = document.getElementById('adminGovSelect');
+            if ((role === 'district_exec' || role === 'local_council') && govSelect.value === 'الكل') {
+                govSelect.value = 'القاهرة';
+                updateAdminDistricts();
+            }
+        }
+        document.addEventListener("DOMContentLoaded", handleRoleChange);
+    </script>
+</body>
+</html>

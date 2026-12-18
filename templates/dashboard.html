@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة القيادة والرقابة - منصة المحليات الرقمية</title>
+    <link rel="icon" type="image/png" href="/static/logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        #dashMap { height: 320px; border-radius: 0.75rem; z-index: 1; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <nav class="bg-slate-900 text-white shadow-lg border-b-2 border-amber-500">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3.5">
+                <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" class="w-12 h-12 object-contain bg-white rounded-xl p-1 shadow border border-amber-400">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg md:text-xl font-extrabold text-amber-400">منصة المحليات الرقمية 🇪🇬</h1>
+                        <span class="bg-slate-800 text-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-amber-500/40">{{ user.role_title }}</span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5">مرحبًا: <strong>{{ user.full_name }}</strong> | النطاق: <strong class="text-amber-300">{{ user.governorate }} / {{ user.district }}</strong></p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                {% if user.role in ['admin', 'ministry'] %}
+                <a href="/admin" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold px-3 py-1.5 rounded-lg text-xs">🔑 إدارة الحسابات والصلاحيات</a>
+                {% endif %}
+                <a href="/" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs">+ بوابة المواطن</a>
+                <a href="/logout" class="bg-slate-800 hover:bg-red-700 text-slate-200 font-bold px-3 py-1.5 rounded-lg text-xs">خروج</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+        {% if user.governorate == 'الكل' or user.district == 'الكل' %}
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-800">🔎 تصفية النطاق الجغرافي:</span>
+                {% if gov_filter != 'الكل' or dist_filter != 'الكل' %}
+                <a href="/dashboard" class="text-xs bg-red-50 text-red-700 font-bold px-2.5 py-1 rounded-lg border border-red-200">عرض الكل ✕</a>
+                {% endif %}
+            </div>
+            <form method="get" action="/dashboard" class="flex flex-wrap gap-2">
+                {% if user.governorate == 'الكل' %}
+                <select name="gov_filter" onchange="this.form.submit()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-50">
+                    <option value="الكل" {{ 'selected' if gov_filter == 'الكل' }}>جميع المحافظات (27 محافظة)</option>
+                    {% for g in ["القاهرة", "الجيزة", "الإسكندرية", "القليوبية", "الدقهلية", "الشرقية", "الغربية", "المنوفية", "البحيرة", "كفر الشيخ", "دمياط", "بورسعيد", "الإسماعيلية", "السويس", "الفيوم", "بني سويف", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "البحر الأحمر", "مطروح", "الوادي الجديد", "شمال سيناء", "جنوب سيناء"] %}
+                    <option value="{{ g }}" {{ 'selected' if gov_filter == g }}>محافظة {{ g }}</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-2 md:grid-cols-7 gap-3">
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-slate-800"><p class="text-xs text-slate-500 font-bold">إجمالي البلاغات</p><p class="text-2xl font-extrabold text-slate-900 mt-1">{{ kpis.total }}</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-red-600"><p class="text-xs text-red-600 font-bold">تنبيهات AI قصوى</p><p class="text-2xl font-extrabold text-red-700 mt-1">{{ kpis.critical_ai }}</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-amber-500"><p class="text-xs text-amber-600 font-bold">مفتوحة</p><p class="text-2xl font-extrabold text-amber-700 mt-1">{{ kpis.open }}</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-blue-600"><p class="text-xs text-blue-600 font-bold">قيد التنفيذ</p><p class="text-2xl font-extrabold text-blue-700 mt-1">{{ kpis.in_progress }}</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-emerald-600"><p class="text-xs text-emerald-600 font-bold">تم الحل</p><p class="text-2xl font-extrabold text-emerald-700 mt-1">{{ kpis.resolved }}</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-r-4 border-purple-600"><p class="text-xs text-purple-600 font-bold">متوقف</p><p class="text-2xl font-extrabold text-purple-700 mt-1">{{ kpis.blocked }}</p></div>
+            <div class="bg-slate-900 text-white p-4 rounded-xl shadow-sm border-r-4 border-amber-400">
+                <p class="text-xs text-amber-300 font-bold">⭐ رضا المواطنين</p>
+                {% if kpis.rated_count > 0 %}<p class="text-xl font-extrabold mt-1">{{ kpis.avg_rating }}/5 <span class="text-xs text-emerald-400">({{ kpis.satisfaction_pct }}%)</span></p>{% else %}<p class="text-sm font-bold text-slate-400 mt-2">لا يوجد بعد</p>{% endif %}
+            </div>
+        </div>
+
+        {% if units_summary %}
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-3"><h2 class="text-sm font-extrabold text-amber-400">📊 مؤشر استجابة المحافظات والوحدات المحلية ورضا المواطنين</h2></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs">
+                    <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr><th class="p-3">الوحدة</th><th class="p-3">الإجمالي</th><th class="p-3">مفتوح</th><th class="p-3">قيد التنفيذ</th><th class="p-3">تم الحل</th><th class="p-3">متوقف</th><th class="p-3">نسبة الإنجاز</th><th class="p-3">تقييم المواطنين</th></tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        {% for unit_name, stats in units_summary.items() %}
+                        {% set rate = ((stats.resolved / stats.total) * 100)|round|int if stats.total > 0 else 0 %}
+                        <tr class="hover:bg-amber-50/50">
+                            <td class="p-3 font-extrabold text-blue-700"><a href="/dashboard?gov_filter={{ unit_name if stats.is_gov else gov_filter }}&dist_filter={{ 'الكل' if stats.is_gov else unit_name }}">{{ unit_name }}</a></td>
+                            <td class="p-3 font-bold">{{ stats.total }}</td><td class="p-3 text-amber-700 font-bold">{{ stats.open }}</td><td class="p-3 text-blue-700 font-bold">{{ stats.in_progress }}</td>
+                            <td class="p-3 text-emerald-700 font-bold">{{ stats.resolved }}</td><td class="p-3 text-purple-700 font-bold">{{ stats.blocked }}</td>
+                            <td class="p-3 font-bold">{{ rate }}%</td>
+                            <td class="p-3 font-bold">{% if stats.avg_rating %}⭐ {{ stats.avg_rating }}/5{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border"><h2 class="text-sm font-extrabold mb-3">🗺️ خريطة التوزيع الجغرافي</h2><div id="dashMap"></div></div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border"><h2 class="text-sm font-extrabold mb-3">📈 توزيع البلاغات حسب التصنيف</h2><div class="h-[320px]"><canvas id="categoryChart"></canvas></div></div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3.5"><h2 class="text-sm font-extrabold text-amber-400">📋 سجل البلاغات الواردة</h2></div>
+            <div class="divide-y divide-slate-200">
+                {% for rep in reports %}
+                <div class="p-5 hover:bg-slate-50">
+                    <div class="flex flex-col lg:flex-row justify-between gap-4">
+                        <div class="flex gap-4">
+                            <a href="{{ rep.image_path }}" target="_blank" class="shrink-0"><img src="{{ rep.image_path }}" class="w-24 h-24 object-cover rounded-xl border shadow-sm"></a>
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono font-extrabold text-sm bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded">{{ rep.tracking_code }}</span>
+                                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full {{ 'bg-red-100 text-red-800' if 'قصوى' in rep.ai_priority_label else 'bg-amber-100 text-amber-800' }}">🤖 {{ rep.ai_priority_label }}</span>
+                                    {% if rep.citizen_rating %}<span class="text-xs font-extrabold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">⭐ {{ rep.citizen_rating }}/5</span>{% endif %}
+                                </div>
+                                <h3 class="text-base font-extrabold">{{ rep.category }}</h3>
+                                <p class="text-xs text-slate-600">📍 {{ rep.governorate }} - {{ rep.district }} | 👤 {{ rep.citizen_name }} | 📧 <strong class="text-blue-700">{{ rep.email }}</strong> | 📱 {{ rep.phone }}</p>
+                                {% if rep.description %}<p class="text-xs bg-slate-100 p-2 rounded-lg">📝 {{ rep.description }}</p>{% endif %}
+                                {% if rep.status_reason %}<p class="text-xs text-red-800 font-bold bg-red-50 border border-red-200 p-2 rounded-lg">📌 الرد: {{ rep.status_reason }}</p>{% endif %}
+                                {% if rep.citizen_rating and rep.citizen_feedback %}<p class="text-xs text-emerald-900 font-bold bg-emerald-50 border border-emerald-300 p-2 rounded-lg">💬 رأي المواطن: "{{ rep.citizen_feedback }}"</p>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="lg:w-72 shrink-0 bg-slate-50 p-3 rounded-xl border">
+                            <span class="inline-block mb-2 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">{{ rep.status }}</span>
+                            {% if user.role in ['district_exec', 'admin'] %}
+                            <form action="/update-status/{{ rep.id }}" method="post" class="space-y-2 border-t pt-2">
+                                <select name="new_status" required class="w-full border rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                                    <option value="قيد التنفيذ" {{ 'selected' if 'قيد التنفيذ' in rep.status }}>🔵 جاري التنفيذ الميداني</option>
+                                    <option value="تم الحل" {{ 'selected' if 'تم الحل' in rep.status }}>🟢 تم الحل والإغلاق</option>
+                                    <option value="متوقف (يتطلب اعتماد مالي/جهة أخرى)" {{ 'selected' if 'متوقف' in rep.status }}>🟣 متوقف</option>
+                                </select>
+                                <input type="text" name="status_reason" value="{{ rep.status_reason }}" placeholder="تفاصيل الحل أو السبب..." class="w-full border rounded-lg px-2 py-1.5 text-xs">
+                                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold py-1.5 rounded-lg text-xs">
+                                    تحديث وإرسال بريد إلكتروني للمواطن
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-8 text-center text-slate-500 font-bold">لا توجد بلاغات مسجلة حاليًا.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-xl p-5 border-t-4 border-amber-500">
+            <h2 class="text-sm font-extrabold text-amber-400 mb-3">🛡️ سجل الحوكمة والإشعارات البريدية (Audit Trail)</h2>
+            <div class="space-y-2 max-h-60 overflow-y-auto text-xs">
+                {% for log in logs %}
+                <div class="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700 flex justify-between gap-2">
+                    <div><span class="font-mono text-amber-400 font-bold">[{{ log.tracking_code }}]</span> <span class="text-emerald-300 font-bold">{{ log.action_by }}:</span> {{ log.action_description }}</div>
+                    <span class="text-slate-400 text-[11px]">{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const pins = {{ map_pins_json | safe }};
+        const dashMap = L.map('dashMap').setView([30.0444, 31.2357], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(dashMap);
+        if (pins.length > 0) {
+            const bounds = [];
+            pins.forEach(p => { L.marker([p.lat, p.lng]).addTo(dashMap).bindPopup(`<strong>${p.code}</strong><br>${p.cat}`); bounds.push([p.lat, p.lng]); });
+            dashMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+        }
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: { labels: {{ category_labels_json | safe }}, datasets: [{ label: 'البلاغات', data: {{ category_values_json | safe }}, backgroundColor: '#0f172a', borderColor: '#f59e0b', borderWidth: 2, borderRadius: 6 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    </script>
+</body>
+</html>
