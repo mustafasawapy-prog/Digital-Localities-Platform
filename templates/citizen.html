@@ -3,369 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة المحليات الرقمية - البوابة الرسمية للمواطنين</title>
+    <title>بوابة المواطن - منصة المحليات الرقمية</title>
     <link rel="icon" type="image/png" href="/static/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Cairo', sans-serif; }
-        #map { height: 250px; border-radius: 0.75rem; z-index: 1; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-    <nav class="bg-slate-900 text-white shadow-lg border-b-2 border-amber-500">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center gap-3.5">
-                <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" class="w-14 h-14 object-contain bg-white rounded-xl p-1 shadow-md border border-amber-400">
+    <!-- الشريط العلوي -->
+    <header class="bg-slate-900 text-white shadow-md border-b-4 border-amber-500">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" onerror="this.style.display='none'"
+                     class="w-12 h-12 rounded-xl bg-white p-1 object-contain shadow">
                 <div>
-                    <h1 class="text-xl md:text-2xl font-extrabold text-amber-400">منصة المحليات الرقمية 🇪🇬</h1>
-                    <p class="text-xs text-slate-300">الربط المجتمعي والخدمات المحلية الذكية – رؤية مصر 2030</p>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-amber-400">منصة المحليات الرقمية</h1>
+                    <p class="text-xs text-slate-300">بوابة المواطن لتقديم البلاغات ومتابعة حلها إلكترونياً</p>
                 </div>
             </div>
-            <span class="hidden sm:inline-block bg-slate-800 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-500/30">
-                البوابة الرسمية للمواطنين
-            </span>
+            <a href="/gov-portal-2027"
+               class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 font-bold text-xs px-3 py-2 rounded-lg transition">
+                🔐 بوابة القيادات والرقابة
+            </a>
         </div>
-    </nav>
+    </header>
 
-    <main class="max-w-3xl mx-auto px-4 py-8">
+    <main class="max-w-5xl mx-auto w-full px-4 py-6 space-y-6 flex-1">
 
-        <div class="bg-slate-900 text-white rounded-2xl shadow-lg p-6 mb-8 border-b-4 border-amber-500">
-            <div class="mb-4">
-                <h2 class="text-lg font-extrabold text-amber-400">🔍 متابعة وتتبُّع حالة بلاغ سابق وتقييم الخدمة</h2>
-                <p class="text-xs text-slate-300">استعلم لحظيًا بإدخال رقم الطلب أو بريدك الإلكتروني أو رقم هاتفك</p>
-            </div>
-
-            <form action="/track-report" method="post" class="flex flex-col sm:flex-row gap-3">
-                <input type="text" name="search_query" required value="{{ search_query or '' }}" placeholder="أدخل رقم الطلب أو البريد الإلكتروني أو رقم الهاتف..." class="flex-1 bg-white text-slate-900 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
-                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold px-6 py-3 rounded-xl text-sm transition whitespace-nowrap">
-                    استعلام عن الحالة
-                </button>
-            </form>
-
-            {% if track_searched %}
-            <div class="mt-6 pt-5 border-t border-slate-700">
-                {% if rating_saved %}
-                <div class="bg-emerald-600 text-white p-3.5 rounded-xl text-xs font-extrabold mb-4 text-center shadow">
-                    🌟 شكرًا لمشاركتك! تم تسجيل تقييمك بنجاح وإدراجه في مؤشرات أداء الوحدة المحلية.
-                </div>
-                {% endif %}
-
-                {% if track_results %}
-                    <p class="text-xs text-amber-300 font-bold mb-4">تم العثور على ({{ track_results|length }}) بلاغ مرتبط ببحثك "{{ search_query }}":</p>
-                    <div class="space-y-4">
-                        {% for item in track_results %}
-                        {% set rep = item.report %}
-                        <div class="bg-white text-slate-800 rounded-xl p-5 shadow-md border border-slate-200">
-                            <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-100 pb-3 mb-3">
-                                <div>
-                                    <span class="text-xs font-bold text-slate-400 block">رقم التتبع الموحد</span>
-                                    <span class="text-base font-extrabold text-slate-900 font-mono">{{ rep.tracking_code }}</span>
-                                    <span class="text-xs text-slate-500 block mt-0.5">📍 محافظة {{ rep.governorate }} - {{ rep.district }}</span>
-                                </div>
-                                <div class="text-left">
-                                    <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold
-                                        {{ 'bg-emerald-100 text-emerald-800' if 'تم الحل' in rep.status else ('bg-blue-100 text-blue-800' if 'قيد التنفيذ' in rep.status else ('bg-purple-100 text-purple-800' if 'متوقف' in rep.status else 'bg-amber-100 text-amber-800')) }}">
-                                        {{ rep.status }}
-                                    </span>
-                                    <span class="block text-[11px] text-slate-500 mt-1">{{ rep.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold mb-4">
-                                <div class="p-2 rounded-lg bg-emerald-600 text-white">1. تم الاستلام ✓</div>
-                                <div class="p-2 rounded-lg {{ 'bg-blue-600 text-white' if ('قيد التنفيذ' in rep.status or 'تم الحل' in rep.status) else 'bg-slate-100 text-slate-400' }}">2. قيد التنفيذ</div>
-                                <div class="p-2 rounded-lg {{ 'bg-emerald-600 text-white' if 'تم الحل' in rep.status else ('bg-purple-600 text-white' if 'متوقف' in rep.status else 'bg-slate-100 text-slate-400') }}">
-                                    3. {{ rep.status if ('تم الحل' in rep.status or 'متوقف' in rep.status) else 'الإغلاق والتقييم' }}
-                                </div>
-                            </div>
-
-                            <div class="text-xs space-y-1.5 bg-slate-50 p-3 rounded-lg mb-3">
-                                <p><strong>التصنيف:</strong> {{ rep.category }}</p>
-                                {% if rep.description %}<p><strong>الوصف:</strong> {{ rep.description }}</p>{% endif %}
-                                <p><strong>البريد المسجل للإشعارات:</strong> {{ rep.email }}</p>
-                                <p><strong>تقييم الذكاء الاصطناعي:</strong> {{ rep.ai_priority_label }} (عدد المُبلِّغين: {{ rep.duplicate_count }})</p>
-                                {% if rep.status_reason %}
-                                <p class="text-red-700 font-bold bg-red-50 p-2 rounded border border-red-200 mt-2">📌 بيان الجهة التنفيذية: {{ rep.status_reason }}</p>
-                                {% endif %}
-                            </div>
-
-                            {% if 'تم الحل' in rep.status %}
-                            <div class="my-4 p-4 rounded-xl border-2 {{ 'border-emerald-300 bg-emerald-50/70' if rep.citizen_rating else 'border-amber-400 bg-amber-50' }}">
-                                {% if rep.citizen_rating %}
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <p class="text-xs font-extrabold text-emerald-900">✅ تم تسجيل تقييمك:</p>
-                                            <p class="text-base mt-1">{% for i in range(rep.citizen_rating) %}⭐{% endfor %} <span class="text-xs font-bold text-slate-700">({{ rep.citizen_rating }}/5)</span></p>
-                                        </div>
-                                        {% if rep.citizen_feedback %}<p class="text-xs text-slate-700 bg-white px-3 py-2 rounded-lg border border-emerald-200">💬 "{{ rep.citizen_feedback }}"</p>{% endif %}
-                                    </div>
-                                {% else %}
-                                    <h4 class="text-sm font-extrabold text-slate-900 mb-1">⭐ قياس رضا المواطن: ما تقييمك لجودة الحل؟</h4>
-                                    <form action="/rate-report/{{ rep.tracking_code }}" method="post" class="space-y-3 mt-2">
-                                        <input type="hidden" name="search_query" value="{{ search_query }}">
-                                        <div class="grid grid-cols-5 gap-1.5 text-center text-xs font-bold">
-                                            <label class="cursor-pointer bg-white border border-slate-300 rounded-lg p-2"><input type="radio" name="rating" value="5" required class="block mx-auto mb-1">5 ⭐</label>
-                                            <label class="cursor-pointer bg-white border border-slate-300 rounded-lg p-2"><input type="radio" name="rating" value="4" class="block mx-auto mb-1">4 ⭐</label>
-                                            <label class="cursor-pointer bg-white border border-slate-300 rounded-lg p-2"><input type="radio" name="rating" value="3" class="block mx-auto mb-1">3 ⭐</label>
-                                            <label class="cursor-pointer bg-white border border-slate-300 rounded-lg p-2"><input type="radio" name="rating" value="2" class="block mx-auto mb-1">2 ⭐</label>
-                                            <label class="cursor-pointer bg-white border border-slate-300 rounded-lg p-2"><input type="radio" name="rating" value="1" class="block mx-auto mb-1">1 ⭐</label>
-                                        </div>
-                                        <div class="flex flex-col sm:flex-row gap-2">
-                                            <input type="text" name="feedback" placeholder="ملاحظتك حول التنفيذ (اختياري)..." class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
-                                            <button type="submit" class="bg-slate-900 text-amber-400 font-extrabold px-5 py-2 rounded-lg text-xs">إرسال التقييم</button>
-                                        </div>
-                                    </form>
-                                {% endif %}
-                            </div>
-                            {% endif %}
-
-                            <div>
-                                <p class="text-xs font-extrabold text-slate-700 mb-2">⏱️ سجل متابعة الإجراءات:</p>
-                                <div class="space-y-1.5 border-r-2 border-amber-500 pr-3">
-                                    {% for log in item.logs %}
-                                    <div class="text-[11px] text-slate-600">
-                                        <span class="font-bold text-slate-900">{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</span> —
-                                        <span class="font-semibold text-blue-800">[{{ log.action_by }}]:</span> {{ log.action_description }}
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </div>
-                        {% endfor %}
+        <!-- رسالة النجاح وعرض رقم التتبع ودرجة الأولوية -->
+        {% if success_code %}
+        <div class="p-5 bg-emerald-50 border-2 border-emerald-500 rounded-2xl text-emerald-950 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="space-y-1.5">
+                    <h2 class="text-lg font-extrabold text-emerald-800">✅ تم تسجيل بلاغكم بنجاح!</h2>
+                    <p class="text-sm text-emerald-900">تم حفظ البلاغ وتوجيهه للجهة المختصة. يرجى الاحتفاظ برقم التتبع التالي لمتابعة الحالة:</p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <span id="trackingCodeText"
+                              class="inline-block bg-slate-900 text-amber-400 font-mono text-xl font-extrabold px-4 py-2 rounded-xl tracking-wider shadow">
+                            {{ success_code }}
+                        </span>
+                        <button type="button" onclick="copyTrackingCode()"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+                            📋 نسخ الرقم
+                        </button>
                     </div>
-                {% else %}
-                    <div class="bg-red-900/50 border border-red-400 text-red-100 p-4 rounded-xl text-xs font-bold text-center">
-                        ⚠️ لم يتم العثور على بلاغات مطابقة لبحثك ("{{ search_query }}").
-                    </div>
-                {% endif %}
-            </div>
-            {% endif %}
-        </div>
-
-        {% if success %}
-        <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-6 mb-8 shadow-md">
-            <div class="flex items-center gap-3 mb-3">
-                <span class="bg-emerald-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">✓</span>
-                <h2 class="text-xl font-bold text-emerald-900">تم تسجيل بلاغك بنجاح!</h2>
-            </div>
-            <p class="text-sm text-emerald-800 font-semibold mb-4 bg-emerald-100 p-3 rounded-lg">🤖 تحليل الذكاء الاصطناعي: {{ ai_note }}</p>
-            
-            <div class="bg-white p-4 rounded-xl border border-slate-300 shadow-sm">
-                <p class="text-xs font-bold text-slate-600 mb-2">
-                    📧 {% if email_sent %}تم إرسال رسالة تأكيد رسمية إلى بريدك الإلكتروني:{% else %}معاينة رسالة البريد الإلكتروني (وضع المحاكاة — أضف إعدادات SMTP للتفعيل الفعلي):{% endif %}
-                    <strong class="text-blue-700">{{ citizen_email }}</strong>
-                </p>
-                <div class="bg-slate-50 p-4 rounded-lg text-sm text-slate-900 whitespace-pre-line font-medium border-r-4 border-amber-500">
-{{ email_preview_text }}
+                    {% if success_priority %}
+                    <p class="text-xs font-bold pt-2">
+                        🤖 درجة الأولوية المحددة تلقائياً:
+                        <span class="inline-block px-2.5 py-0.5 rounded-full {{ 'bg-red-100 text-red-800' if 'قصوى' in success_priority else 'bg-amber-100 text-amber-800' }}">
+                            {{ success_priority }}
+                        </span>
+                    </p>
+                    {% endif %}
                 </div>
+                <a href="/track?code={{ success_code }}"
+                   class="bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+                    🔎 متابعة البلاغ الآن
+                </a>
             </div>
         </div>
         {% endif %}
 
-        <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 md:p-8">
-            <div class="border-b border-slate-100 pb-4 mb-6">
-                <h2 class="text-2xl font-extrabold text-slate-900">تقديم بلاغ خدمة محلية فوري</h2>
-                <p class="text-sm text-slate-500 mt-1">ستصلك كافة التحديثات وتفاصيل الحل مباشرة على بريدك الإلكتروني</p>
+        <!-- قسم تتبع حالة البلاغ -->
+        <section class="bg-white rounded-2xl shadow-sm border p-5">
+            <h2 class="text-base font-extrabold text-slate-900 mb-3">🔎 متابعة حالة بلاغ سابق</h2>
+            <form action="/track" method="get" class="flex flex-col sm:flex-row gap-2">
+                <input type="text" name="code" value="{{ tracked_report.tracking_code if tracked_report else '' }}"
+                       required placeholder="أدخل رقم التتبع مثال: LOC-2026-123456"
+                       class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <button type="submit"
+                        class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm px-6 py-2.5 rounded-xl transition">
+                    بحث عن البلاغ
+                </button>
+            </form>
+
+            {% if track_error %}
+            <div class="mt-3 p-3 bg-red-50 border border-red-300 text-red-800 rounded-xl text-xs font-bold">
+                ⚠️ {{ track_error }}
             </div>
+            {% endif %}
 
-            <form action="/submit-report" method="post" enctype="multipart/form-data" class="space-y-5">
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% if tracked_report %}
+            <div class="mt-4 p-4 bg-slate-50 border rounded-xl space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">الاسم الكامل *</label>
-                        <input type="text" name="citizen_name" required placeholder="مثال: أحمد محمود" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
+                        <span class="font-mono font-extrabold text-sm bg-slate-900 text-amber-400 px-2.5 py-0.5 rounded">
+                            {{ tracked_report.tracking_code }}
+                        </span>
+                        <span class="mr-2 font-extrabold text-base text-slate-900">{{ tracked_report.category }}</span>
                     </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">الرقم القومي (14 رقم) *</label>
-                        <input type="text" name="national_id" required maxlength="14" minlength="14" placeholder="29001010100000" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">البريد الإلكتروني (لاستلام التحديثات) *</label>
-                        <input type="email" name="email" required placeholder="example@gmail.com" class="w-full border-2 border-amber-400 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">رقم الهاتف المحمول *</label>
-                        <input type="tel" name="phone" required placeholder="01000000000" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-amber-500">
-                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">
+                        {{ tracked_report.status }}
+                    </span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-amber-50/60 p-4 rounded-xl border border-amber-200">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-800 mb-1">1. اختر المحافظة (27 محافظة) *</label>
-                        <select id="governorateSelect" name="governorate" onchange="updateDistricts()" required class="w-full border-2 border-slate-300 focus:border-amber-500 rounded-lg px-3 py-2.5 bg-white font-bold text-slate-900">
-                            <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option>
-                            <option value="القليوبية">القليوبية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option>
-                            <option value="الغربية">الغربية</option><option value="المنوفية">المنوفية</option><option value="البحيرة">البحيرة</option>
-                            <option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option>
-                            <option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="الفيوم">الفيوم</option>
-                            <option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option>
-                            <option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option>
-                            <option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="مطروح">مطروح</option>
-                            <option value="الوادي الجديد">الوادي الجديد</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option>
-                        </select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+                    <p><strong>👤 مقدم البلاغ:</strong> {{ tracked_report.citizen_name }}</p>
+                    <p><strong>📍 المنطقة:</strong> {{ tracked_report.governorate }} - {{ tracked_report.district }}</p>
+                    <p><strong>🤖 الأولوية:</strong> {{ tracked_report.ai_priority_label }}</p>
+                    <p><strong>📅 تاريخ التسجيل:</strong> {{ tracked_report.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                </div>
+
+                {% if tracked_report.description %}
+                <p class="text-xs bg-white border p-2.5 rounded-lg"><strong>📝 وصف البلاغ:</strong> {{ tracked_report.description }}</p>
+                {% endif %}
+
+                {% if tracked_report.status_reason %}
+                <p class="text-xs bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold p-2.5 rounded-lg">
+                    📌 رد الجهة المختصة: {{ tracked_report.status_reason }}
+                </p>
+                {% endif %}
+
+                <!-- تقييم المواطن -->
+                <div class="pt-2 border-t">
+                    {% if tracked_report.citizen_rating %}
+                    <div class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 p-3 rounded-lg">
+                        <p class="font-extrabold">⭐ تم تقييم الخدمة: {{ tracked_report.citizen_rating }} / 5</p>
+                        {% if tracked_report.citizen_feedback %}
+                        <p class="mt-1">💬 تعليقكم: "{{ tracked_report.citizen_feedback }}"</p>
+                        {% endif %}
                     </div>
-                    <div>
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="block text-sm font-bold text-slate-800">2. الحي / المركز التابع *</label>
-                            <span id="districtCountBadge" class="text-[11px] font-bold bg-amber-500 text-slate-900 px-2 py-0.5 rounded-full"></span>
+                    {% else %}
+                    <form action="/rate-report/{{ tracked_report.id }}" method="post" class="space-y-2">
+                        <p class="text-xs font-extrabold text-slate-800">⭐ قيّم مستوى الاستجابة والحل:</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select name="rating" required class="border rounded-lg px-3 py-2 text-xs font-bold bg-white">
+                                <option value="5">⭐⭐⭐⭐⭐ (5) ممتاز</option>
+                                <option value="4">⭐⭐⭐⭐ (4) جيد جداً</option>
+                                <option value="3">⭐⭐⭐ (3) مقبول</option>
+                                <option value="2">⭐⭐ (2) ضعيف</option>
+                                <option value="1">⭐ (1) سيئ</option>
+                            </select>
+                            <input type="text" name="feedback" placeholder="اكتب ملاحظتك أو رأيك في الحل (اختياري)..."
+                                   class="flex-1 border rounded-lg px-3 py-2 text-xs bg-white">
+                            <button type="submit"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition">
+                                إرسال التقييم
+                            </button>
                         </div>
-                        <select id="districtSelect" name="district" required class="w-full border-2 border-amber-400 rounded-lg px-3 py-2.5 bg-white font-bold text-slate-900"></select>
-                    </div>
+                    </form>
+                    {% endif %}
                 </div>
+            </div>
+            {% endif %}
+        </section>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- نموذج تقديم بلاغ جديد -->
+        <section class="bg-white rounded-2xl shadow-sm border p-5 sm:p-6">
+            <h2 class="text-lg font-extrabold text-slate-900 mb-1">📝 تقديم بلاغ جديد</h2>
+            <p class="text-xs text-slate-500 mb-5">يرجى تعبئة البيانات التالية بدقة، وتحديد الموقع الجغرافي (GPS) لسرعة توجه الفرق الميدانية.</p>
+
+            <form action="/submit-report" method="post" enctype="multipart/form-data" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">تصنيف المشكلة *</label>
-                        <select name="category" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-white font-semibold text-slate-800">
-                            <optgroup label="1. المرافق والطوارئ">
-                                <option value="أغطية بالوعات صرف صحي مفقودة أو مكسورة">أغطية بالوعات صرف صحي مفقودة أو مكسورة</option>
-                                <option value="كابلات كهرباء مكشوفة أو أعمدة إنارة آيلة للسقوط">كابلات كهرباء مكشوفة أو أعمدة إنارة آيلة للسقوط</option>
-                                <option value="طفح مياه صرف صحي أو كسر ماسورة مياه رئيسية">طفح مياه صرف صحي أو كسر ماسورة مياه رئيسية</option>
-                                <option value="هبوط أرضي أو انهيار جزئي في الطريق">هبوط أرضي أو انهيار جزئي في الطريق</option>
-                                <option value="تجمع مياه أمطار أو سيول تعيق الحركة">تجمع مياه أمطار أو سيول تعيق الحركة</option>
-                            </optgroup>
-                            <optgroup label="2. الطرق والرصف والإنارة">
-                                <option value="حفر ومطبات عشوائية تعيق حركة المرور">حفر ومطبات عشوائية تعيق حركة المرور</option>
-                                <option value="تهالك طبقة الرصف والحاجة لإعادة السفلتة">تهالك طبقة الرصف والحاجة لإعادة السفلتة</option>
-                                <option value="انقطاع الإنارة العامة في الشوارع الرئيسية أو الفرعية">انقطاع الإنارة العامة في الشوارع الرئيسية أو الفرعية</option>
-                                <option value="تلف إشارات المرور أو اللوحات الإرشادية">تلف إشارات المرور أو اللوحات الإرشادية</option>
-                            </optgroup>
-                            <optgroup label="3. النظافة والبيئة والحدائق">
-                                <option value="تراكم القمامة والمخلفات الصلبة">تراكم القمامة والمخلفات الصلبة</option>
-                                <option value="إلقاء مخلفات هدم ومباني (رتش) في الطريق العام">إلقاء مخلفات هدم ومباني (رتش) في الطريق العام</option>
-                                <option value="حرق مكشوف للمخلفات أو انبعاثات ملوثة">حرق مكشوف للمخلفات أو انبعاثات ملوثة</option>
-                                <option value="تلف أو إهمال الحدائق العامة والمساحات الخضراء">تلف أو إهمال الحدائق العامة والمساحات الخضراء</option>
-                                <option value="أشجار متهالكة أو أفرع تشكل خطرًا على المارة والأسلاك">أشجار متهالكة أو أفرع تشكل خطرًا على المارة والأسلاك</option>
-                            </optgroup>
-                            <optgroup label="4. الإشغالات والتنظيم">
-                                <option value="إشغالات طريق وتعدي المحال أو الباعة على الأرصفة">إشغالات طريق وتعدي المحال أو الباعة على الأرصفة</option>
-                                <option value="مواقف عشوائية أو إعاقة حركة النقل الجماعي">مواقف عشوائية أو إعاقة حركة النقل الجماعي</option>
-                                <option value="بناء مخالف أو تعدي على أملاك الدولة والأراضي الزراعية">بناء مخالف أو تعدي على أملاك الدولة والأراضي الزراعية</option>
-                                <option value="تشغيل منشأة أو ورشة مقلقة للراحة بدون ترخيص">تشغيل منشأة أو ورشة مقلقة للراحة بدون ترخيص</option>
-                                <option value="انتشار الكلاب الضالة أو القوارض بالمنطقة">انتشار الكلاب الضالة أو القوارض بالمنطقة</option>
-                            </optgroup>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم بالكامل *</label>
+                        <input type="text" name="citizen_name" required placeholder="مثال: أحمد محمد علي"
+                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                        <input type="tel" name="phone" required placeholder="01xxxxxxxxx"
+                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني (لاستلام الإشعارات) *</label>
+                        <input type="email" name="email" required placeholder="name@example.com"
+                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">تصنيف البلاغ *</label>
+                        <select name="category" required
+                                class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <option value="">-- اختر التصنيف --</option>
+                            <option value="إنارة وكهرباء">إنارة وكهرباء</option>
+                            <option value="طرق ورصف">طرق ورصف</option>
+                            <option value="نظافة ومخلفات">نظافة ومخلفات</option>
+                            <option value="مياه وصرف صحي">مياه وصرف صحي</option>
+                            <option value="إشغالات وتعديات">إشغالات وتعديات</option>
+                            <option value="خطر / طوارئ">خطر / طوارئ</option>
+                            <option value="أخرى">أخرى</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">درجة الخطورة *</label>
-                        <select name="citizen_severity" required class="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-white font-semibold">
-                            <option value="عاجل">🔴 عاجل (خطر مباشر)</option>
-                            <option value="مرتفع">🟠 مرتفع</option>
-                            <option value="عادي" selected>🟢 عادي</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">وصف تفصيلي أو علامة مميزة</label>
-                        <input type="text" name="description" placeholder="مثال: أمام عقار رقم..." class="w-full border border-slate-300 rounded-lg px-3 py-2.5">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة *</label>
+                        <input type="text" name="governorate" required value="القاهرة"
+                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">صورة حية للمشكلة *</label>
-                        <input type="file" name="image" accept="image/*" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-50">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الحي / المركز *</label>
+                        <input type="text" name="district" required value="المقطم"
+                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
                     </div>
                 </div>
 
                 <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <label class="text-sm font-bold text-slate-700">تحديد الموقع الجغرافي (GPS) *</label>
-                        <button type="button" onclick="getLocation()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg">📍 تحديد موقعي تلقائيًا</button>
-                    </div>
-                    <div id="map"></div>
-                    <div class="grid grid-cols-2 gap-2 mt-2">
-                        <input type="text" id="lat" name="latitude" value="30.0444" readonly class="text-xs bg-slate-100 border rounded px-2 py-1 text-slate-600">
-                        <input type="text" id="lng" name="longitude" value="31.2357" readonly class="text-xs bg-slate-100 border rounded px-2 py-1 text-slate-600">
-                    </div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">وصف المشكلة والعنوان التفصيلي</label>
+                    <textarea name="description" rows="3" placeholder="اكتب تفاصيل المشكلة وأقرب علامة مميزة..."
+                              class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
                 </div>
 
-                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3.5 rounded-xl text-lg shadow-lg transition">
-                    إرسال البلاغ الآن واستلام إشعار البريد الإلكتروني
+                <!-- تحديد الموقع الجغرافي GPS -->
+                <div class="p-4 bg-slate-50 border rounded-xl space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <span class="text-xs font-extrabold text-slate-800">📍 الموقع الجغرافي للبلاغ (GPS)</span>
+                        <button type="button" onclick="getLocation()"
+                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                            🎯 تحديد موقعي الحالي تلقائياً
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-0.5">خط العرض (Latitude)</label>
+                            <input type="number" step="any" id="latitude" name="latitude" value="30.0444" required
+                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-0.5">خط الطول (Longitude)</label>
+                            <input type="number" step="any" id="longitude" name="longitude" value="31.2357" required
+                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-white">
+                        </div>
+                    </div>
+                    <p id="gpsStatus" class="text-[11px] text-slate-500"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">إرفاق صورة للمشكلة (اختياري)</label>
+                    <input type="file" name="image" accept="image/*"
+                           class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-amber-400 hover:file:bg-slate-800">
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3 rounded-xl text-sm shadow transition">
+                    🚀 إرسال البلاغ الآن
                 </button>
             </form>
-        </div>
+        </section>
     </main>
 
-    <script>
-        const egyptLocations = {
-            "القاهرة": { coords: [30.0444, 31.2357], districts: ["حي المقطم", "حي المعادي", "حي طرة", "حي البساتين", "حي دار السلام", "حي مصر القديمة", "حي السيدة زينب", "حي الخليفة", "حي عابدين", "حي وسط القاهرة", "حي غرب القاهرة", "حي بولاق", "حي الأزبكية", "حي الموسكي", "حي باب الشعرية", "حي الوايلي", "حي منشأة ناصر", "حي شرق مدينة نصر", "حي غرب مدينة نصر", "حي مصر الجديدة", "حي النزهة", "حي عين شمس", "حي المطرية", "حي الزيتون", "حي حدائق القبة", "حي الأميرية", "حي الزاوية الحمراء", "حي الشرابية", "حي شبرا", "حي روض الفرج", "حي الساحل", "حي السلام أول", "حي السلام ثان", "حي المرج", "حي حلوان", "حي المعصرة", "حي التبين", "حي 15 مايو", "مدينة القاهرة الجديدة (التجمع)", "مدينة الشروق", "مدينة بدر", "العاصمة الإدارية الجديدة"] },
-            "الجيزة": { coords: [30.0131, 31.2089], districts: ["حي الدقي", "حي العجوزة", "حي شمال الجيزة (إمبابة)", "حي المنيرة الغربية", "حي الوراق", "حي بولاق الدكرور", "حي العمرانية", "حي الطالبية", "حي الهرم", "حي جنوب الجيزة", "مدينة 6 أكتوبر", "مدينة حدائق أكتوبر", "مدينة الشيخ زايد", "مركز الجيزة (أبو النمرس)", "مركز الحوامدية", "مركز البدرشين", "مركز العياط", "مركز الصف", "مركز أطفيح", "مركز أوسيم", "مركز كرداسة", "مركز منشأة القناطر", "مركز الواحات البحرية"] },
-            "الإسكندرية": { coords: [31.2001, 29.9187], districts: ["حي المنتزه أول", "حي المنتزه ثان", "حي شرق", "حي وسط", "حي الجمرك", "حي غرب", "حي العجمي", "حي العامرية أول", "حي العامرية ثان", "مدينة برج العرب الجديدة", "مركز برج العرب"] },
-            "القليوبية": { coords: [30.4660, 31.1848], districts: ["مدينة بنها", "مركز بنها", "حي شرق شبرا الخيمة", "حي غرب شبرا الخيمة", "مركز ومدينة قليوب", "مركز ومدينة القناطر الخيرية", "مركز ومدينة الخانكة", "مدينة الخصوص", "مدينة العبور", "مركز ومدينة طوخ", "مدينة قها", "مركز ومدينة كفر شكر", "مركز ومدينة شبين القناطر"] },
-            "الدقهلية": { coords: [31.0409, 31.3785], districts: ["حي شرق المنصورة", "حي غرب المنصورة", "مركز المنصورة", "مركز ومدينة طلخا", "مركز ومدينة ميت غمر", "مركز ومدينة السنبلاوين", "مركز ومدينة بلقاس", "مركز ومدينة دكرنس", "مركز ومدينة المنزلة", "مركز ومدينة شربين", "مركز ومدينة أجا", "مركز ومدينة منية النصر", "مركز ومدينة بني عبيد", "مركز ومدينة المطرية", "مدينة جمصة", "مركز ومدينة تمي الأمديد", "مركز ومدينة ميت سلسيل", "مركز ومدينة الجمالية", "مركز ومدينة محلة دمنة", "مدينة الكردي"] },
-            "الشرقية": { coords: [30.5877, 31.5020], districts: ["حي أول الزقازيق", "حي ثان الزقازيق", "مركز الزقازيق", "مدينة العاشر من رمضان", "مركز ومدينة بلبيس", "مركز ومدينة منيا القمح", "مركز ومدينة فاقوس", "مركز ومدينة أبو حماد", "مركز ومدينة الحسينية", "مركز ومدينة أبو كبير", "مركز ومدينة ههيا", "مركز ومدينة كفر صقر", "مركز ومدينة أولاد صقر", "مركز ومدينة ديرب نجم", "مركز ومدينة مشتول السوق", "مركز ومدينة الإبراهيمية", "مدينة القرين", "مدينة القنايات", "مدينة الصالحية الجديدة", "مركز منشأة أبو عمر", "مركز صان الحجر"] },
-            "الغربية": { coords: [30.7865, 31.0004], districts: ["حي أول طنطا", "حي ثان طنطا", "مركز طنطا", "حي أول المحلة الكبرى", "حي ثان المحلة الكبرى", "مركز المحلة الكبرى", "مركز ومدينة كفر الزيات", "مركز ومدينة زفتى", "مركز ومدينة السنطة", "مركز ومدينة قطور", "مركز ومدينة بسيون", "مركز ومدينة سمنود"] },
-            "المنوفية": { coords: [30.5503, 31.0106], districts: ["حي شرق شبين الكوم", "حي غرب شبين الكوم", "مركز شبين الكوم", "مدينة السادات", "مركز ومدينة منوف", "مركز ومدينة أشمون", "مركز ومدينة الباجور", "مركز ومدينة قويسنا", "مركز ومدينة بركة السبع", "مركز ومدينة تلا", "مركز ومدينة الشهداء", "مدينة سرس الليان"] },
-            "البحيرة": { coords: [31.0341, 30.4682], districts: ["مركز ومدينة دمنهور", "مركز ومدينة كفر الدوار", "مركز ومدينة إيتاي البارود", "مركز ومدينة كوم حمادة", "مركز ومدينة بدر", "مركز ومدينة وادي النطرون", "مركز ومدينة أبو المطامير", "مركز ومدينة حوش عيسى", "مركز ومدينة الدلنجات", "مركز ومدينة رشيد", "مركز ومدينة إدكو", "مركز ومدينة المحمودية", "مركز ومدينة شبراخيت", "مركز ومدينة الرحمانية", "مركز ومدينة أبو حمص", "مدينة النوبارية الجديدة"] },
-            "كفر الشيخ": { coords: [31.1107, 30.9388], districts: ["مركز ومدينة كفر الشيخ", "مركز ومدينة دسوق", "مركز ومدينة فوه", "مركز ومدينة مطوبس", "مركز ومدينة قلين", "مركز ومدينة سيدي سالم", "مركز ومدينة الرياض", "مركز ومدينة بيلا", "مركز ومدينة الحامول", "مركز ومدينة بلطيم", "مدينة مصيف بلطيم", "مدينة سيدي غازي", "مدينة برج البرلس", "مدينة مسير"] },
-            "دمياط": { coords: [31.4175, 31.8144], districts: ["مركز ومدينة دمياط", "مدينة دمياط الجديدة", "مدينة رأس البر", "مركز ومدينة فارسكور", "مركز ومدينة الزرقا", "مركز ومدينة كفر سعد", "مركز ومدينة كفر البطيخ", "مدينة السرو", "مدينة عزبة البرج", "مدينة ميت أبو غالب", "مدينة الروضة"] },
-            "بورسعيد": { coords: [31.2653, 32.3019], districts: ["حي الشرق", "حي العرب", "حي المناخ", "حي الضواحي", "حي الزهور", "حي الجنوب", "حي الغرب", "مدينة بورفؤاد"] },
-            "الإسماعيلية": { coords: [30.5965, 32.2715], districts: ["حي أول الإسماعيلية", "حي ثان الإسماعيلية", "حي ثالث الإسماعيلية", "مركز الإسماعيلية", "مركز ومدينة فايد", "مركز ومدينة القنطرة شرق", "مركز ومدينة القنطرة غرب", "مركز ومدينة التل الكبير", "مركز ومدينة أبو صوير", "مركز ومدينة القصاصين"] },
-            "السويس": { coords: [29.9668, 32.5498], districts: ["حي السويس", "حي الأربعين", "حي عتاقة", "حي الجناين", "حي فيصل"] },
-            "الفيوم": { coords: [29.3084, 30.8428], districts: ["حي شرق الفيوم", "حي غرب الفيوم", "مركز الفيوم", "مدينة الفيوم الجديدة", "مركز ومدينة سنورس", "مركز ومدينة إطسا", "مركز ومدينة طامية", "مركز ومدينة أبشواي", "مركز ومدينة يوسف الصديق"] },
-            "بني سويف": { coords: [29.0661, 31.0994], districts: ["مركز ومدينة بني سويف", "مدينة بني سويف الجديدة", "مركز ومدينة الواسطى", "مركز ومدينة ناصر", "مركز ومدينة إهناسيا", "مركز ومدينة ببا", "مركز ومدينة سمسطا", "مركز ومدينة الفشن"] },
-            "المنيا": { coords: [28.0871, 30.7618], districts: ["مركز ومدينة المنيا", "مدينة المنيا الجديدة", "مركز ومدينة العدوة", "مركز ومدينة مغاغة", "مركز ومدينة بني مزار", "مركز ومدينة مطاي", "مركز ومدينة سمالوط", "مركز ومدينة أبو قرقاص", "مركز ومدينة ملوي", "مركز ومدينة دير مواس"] },
-            "أسيوط": { coords: [27.1783, 31.1859], districts: ["حي شرق أسيوط", "حي غرب أسيوط", "مركز أسيوط", "مدينة أسيوط الجديدة", "مركز ومدينة ديروط", "مركز ومدينة القوصية", "مركز ومدينة أبنوب", "مركز ومدينة منفلوط", "مركز ومدينة الفتح", "مركز ومدينة أبو تيج", "مركز ومدينة الغنايم", "مركز ومدينة ساحل سليم", "مركز ومدينة البداري", "مركز ومدينة صدفا"] },
-            "سوهاج": { coords: [26.5591, 31.6957], districts: ["حي شرق سوهاج", "حي غرب سوهاج", "مركز سوهاج", "مدينة سوهاج الجديدة", "مركز ومدينة أخميم", "مدينة أخميم الجديدة", "مركز ومدينة البلينا", "مركز ومدينة المراغة", "مركز ومدينة المنشأة", "مركز ومدينة دار السلام", "مركز ومدينة جرجا", "مركز ومدينة جهينة", "مركز ومدينة ساقلتة", "مركز ومدينة طما", "مركز ومدينة طهطا", "مركز ومدينة العسيرات"] },
-            "قنا": { coords: [26.1551, 32.7160], districts: ["مركز ومدينة قنا", "مدينة قنا الجديدة", "مركز ومدينة أبو تشت", "مركز ومدينة فرشوط", "مركز ومدينة نجع حمادي", "مركز ومدينة الوقف", "مركز ومدينة دشنا", "مركز ومدينة قفط", "مركز ومدينة قوص", "مركز ومدينة نقادة"] },
-            "الأقصر": { coords: [25.6872, 32.6396], districts: ["مدينة الأقصر", "مدينة طيبة الجديدة", "مركز ومدينة الزينية", "مركز ومدينة البياضية", "مركز ومدينة القرنة", "مركز ومدينة أرمنت", "مركز ومدينة إسنا"] },
-            "أسوان": { coords: [24.0889, 32.8998], districts: ["مركز ومدينة أسوان", "مدينة أسوان الجديدة", "مركز ومدينة دراو", "مركز ومدينة كوم أمبو", "مركز ومدينة نصر النوبة", "مركز ومدينة إدفو", "مدينة أبو سمبل السياحية", "مدينة السباعية", "مدينة البصيلية", "مدينة الرديسية", "مدينة كلابشة"] },
-            "البحر الأحمر": { coords: [27.2579, 33.8116], districts: ["حي شمال الغردقة", "حي جنوب الغردقة", "مدينة رأس غارب", "مدينة سفاجا", "مدينة القصير", "مدينة مرسى علم", "مدينة الشلاتين", "مدينة حلايب"] },
-            "مطروح": { coords: [31.3543, 27.2373], districts: ["مركز ومدينة مرسى مطروح", "مركز ومدينة الحمام", "مركز ومدينة العلمين", "مدينة العلمين الجديدة", "مركز ومدينة الضبعة", "مركز ومدينة النجيلة", "مركز ومدينة سيدي براني", "مركز ومدينة السلوم", "مركز ومدينة سيوة"] },
-            "الوادي الجديد": { coords: [25.4390, 30.5586], districts: ["مركز ومدينة الخارجة", "مركز ومدينة الداخلة", "مركز ومدينة الفرافرة", "مركز ومدينة باريس", "مركز ومدينة بلاط"] },
-            "شمال سيناء": { coords: [31.1321, 33.8033], districts: ["مركز ومدينة العريش", "مركز ومدينة الشيخ زويد", "مركز ومدينة رفح", "مركز ومدينة بئر العبد", "مركز ومدينة الحسنة", "مركز ومدينة نخل"] },
-            "جنوب سيناء": { coords: [27.9158, 34.3299], districts: ["مدينة الطور", "مدينة شرم الشيخ", "مدينة دهب", "مدينة نويبع", "مدينة طابا", "مدينة سانت كاترين", "مدينة أبو رديس", "مدينة أبو زنيمة", "مدينة رأس سدر"] }
-        };
+    <footer class="bg-slate-900 text-slate-400 text-center py-4 text-xs">
+        منصة المحليات الرقمية — جميع الحقوق محفوظة
+    </footer>
 
-        let map = null, marker = null;
-        function updateDistricts() {
-            const gov = document.getElementById('governorateSelect').value;
-            const distSelect = document.getElementById('districtSelect');
-            const badge = document.getElementById('districtCountBadge');
-            const data = egyptLocations[gov];
-            if (!data) return;
-            distSelect.innerHTML = "";
-            data.districts.forEach(d => {
-                const opt = document.createElement("option");
-                opt.value = d; opt.textContent = d;
-                distSelect.appendChild(opt);
-            });
-            badge.textContent = data.districts.length + " حي / مركز";
-            document.getElementById('lat').value = data.coords[0].toFixed(6);
-            document.getElementById('lng').value = data.coords[1].toFixed(6);
-            if (map && marker) { map.setView(data.coords, 12); marker.setLatLng(data.coords); }
-        }
-        document.addEventListener("DOMContentLoaded", function() {
-            updateDistricts();
-            try {
-                map = L.map('map').setView([30.0444, 31.2357], 12);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-                marker = L.marker([30.0444, 31.2357], {draggable: true}).addTo(map);
-                marker.on('dragend', () => {
-                    const pos = marker.getLatLng();
-                    document.getElementById('lat').value = pos.lat.toFixed(6);
-                    document.getElementById('lng').value = pos.lng.toFixed(6);
-                });
-                map.on('click', e => {
-                    marker.setLatLng(e.latlng);
-                    document.getElementById('lat').value = e.latlng.lat.toFixed(6);
-                    document.getElementById('lng').value = e.latlng.lng.toFixed(6);
-                });
-            } catch (err) {}
-        });
+    <script>
         function getLocation() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(pos => {
-                    const lat = pos.coords.latitude, lng = pos.coords.longitude;
-                    document.getElementById('lat').value = lat.toFixed(6);
-                    document.getElementById('lng').value = lng.toFixed(6);
-                    if (map && marker) { map.setView([lat, lng], 16); marker.setLatLng([lat, lng]); }
-                });
+            const statusEl = document.getElementById("gpsStatus");
+            if (!navigator.geolocation) {
+                statusEl.textContent = "⚠️ المتصفح لا يدعم تحديد الموقع الجغرافي.";
+                statusEl.className = "text-[11px] text-red-600 font-bold";
+                return;
             }
+            statusEl.textContent = "⏳ جاري تحديد موقعك بدقة...";
+            statusEl.className = "text-[11px] text-blue-600 font-bold";
+
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+                    document.getElementById("latitude").value = position.coords.latitude.toFixed(6);
+                    document.getElementById("longitude").value = position.coords.longitude.toFixed(6);
+                    statusEl.textContent = "✅ تم تحديد موقعك الجغرافي بنجاح.";
+                    statusEl.className = "text-[11px] text-emerald-700 font-bold";
+                },
+                function () {
+                    statusEl.textContent = "⚠️ تعذر تحديد الموقع تلقائياً. يرجى السماح بصلاحية الموقع للمتصفح أو إدخال الإحداثيات يدوياً.";
+                    statusEl.className = "text-[11px] text-red-600 font-bold";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function copyTrackingCode() {
+            const codeEl = document.getElementById("trackingCodeText");
+            if (!codeEl) return;
+            navigator.clipboard.writeText(codeEl.textContent.trim()).then(() => {
+                alert("تم نسخ رقم التتبع: " + codeEl.textContent.trim());
+            });
         }
     </script>
 </body>
