@@ -7,8 +7,12 @@
     <link rel="icon" type="image/png" href="/static/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- مكتبة الخرائط التفاعلية Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         body { font-family: 'Cairo', sans-serif; }
+        #citizenMap { height: 280px; width: 100%; border-radius: 0.75rem; z-index: 1; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
@@ -154,7 +158,7 @@
         <!-- نموذج تقديم بلاغ جديد -->
         <section class="bg-white rounded-2xl shadow-sm border p-5 sm:p-6">
             <h2 class="text-lg font-extrabold text-slate-900 mb-1">📝 تقديم بلاغ جديد</h2>
-            <p class="text-xs text-slate-500 mb-5">يرجى تعبئة البيانات التالية بدقة، وتحديد الموقع الجغرافي (GPS) لسرعة توجه الفرق الميدانية.</p>
+            <p class="text-xs text-slate-500 mb-5">يرجى تعبئة البيانات التالية بدقة، والضغط على زر تحديد الموقع الجغرافي لإرفاق مكان البلاغ على الخريطة.</p>
 
             <form action="/submit-report" method="post" enctype="multipart/form-data" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -205,25 +209,32 @@
                               class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
                 </div>
 
-                <!-- تحديد الموقع الجغرافي GPS -->
-                <div class="p-4 bg-slate-50 border rounded-xl space-y-2">
+                <!-- تحديد الموقع الجغرافي GPS مع خريطة للعرض والتأكيد فقط (ممنوع التعديل اليدوي) -->
+                <div class="p-4 bg-slate-50 border rounded-xl space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
-                        <span class="text-xs font-extrabold text-slate-800">📍 الموقع الجغرافي للبلاغ (GPS)</span>
+                        <div>
+                            <span class="text-xs font-extrabold text-slate-800 block">📍 الموقع الجغرافي للبلاغ (GPS)</span>
+                            <span class="text-[11px] text-slate-500">لضمان الدقة ومنع التلاعب، يتم تحديد الموقع على الخريطة عبر الزر التلقائي فقط.</span>
+                        </div>
                         <button type="button" onclick="getLocation()"
-                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">
                             🎯 تحديد موقعي الحالي تلقائياً
                         </button>
                     </div>
+
+                    <!-- الخريطة التفاعلية للعرض فقط -->
+                    <div id="citizenMap" class="border border-slate-300 shadow-inner"></div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] text-slate-500 mb-0.5">خط العرض (Latitude)</label>
-                            <input type="number" step="any" id="latitude" name="latitude" value="30.0444" required
-                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-white">
+                            <label class="block text-[11px] text-slate-500 mb-0.5">خط العرض (Latitude) - تلقائي</label>
+                            <input type="number" step="any" id="latitude" name="latitude" value="30.0444" readonly required
+                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-slate-200 text-slate-700 cursor-not-allowed">
                         </div>
                         <div>
-                            <label class="block text-[11px] text-slate-500 mb-0.5">خط الطول (Longitude)</label>
-                            <input type="number" step="any" id="longitude" name="longitude" value="31.2357" required
-                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-white">
+                            <label class="block text-[11px] text-slate-500 mb-0.5">خط الطول (Longitude) - تلقائي</label>
+                            <input type="number" step="any" id="longitude" name="longitude" value="31.2357" readonly required
+                                   class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono bg-slate-200 text-slate-700 cursor-not-allowed">
                         </div>
                     </div>
                     <p id="gpsStatus" class="text-[11px] text-slate-500"></p>
@@ -248,6 +259,23 @@
     </footer>
 
     <script>
+        // تهيئة خريطة المواطن (للعرض فقط - الدبوس غير قابل للسحب ولا يتغير بالنقر)
+        const defaultLat = 30.0444;
+        const defaultLng = 31.2357;
+
+        const citizenMap = L.map('citizenMap', {
+            center: [defaultLat, defaultLng],
+            zoom: 12
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(citizenMap);
+
+        const locationMarker = L.marker([defaultLat, defaultLng], {
+            draggable: false
+        }).addTo(citizenMap).bindPopup("<b>اضغط على زر (تحديد موقعي الحالي تلقائياً)</b><br>لتحديث الدبوس بموقعك الفعلي.");
+
         function getLocation() {
             const statusEl = document.getElementById("gpsStatus");
             if (!navigator.geolocation) {
@@ -255,18 +283,27 @@
                 statusEl.className = "text-[11px] text-red-600 font-bold";
                 return;
             }
-            statusEl.textContent = "⏳ جاري تحديد موقعك بدقة...";
+            statusEl.textContent = "⏳ جاري تحديد موقعك بدقة عبر GPS...";
             statusEl.className = "text-[11px] text-blue-600 font-bold";
 
             navigator.geolocation.getCurrentPosition(
                 function (position) {
-                    document.getElementById("latitude").value = position.coords.latitude.toFixed(6);
-                    document.getElementById("longitude").value = position.coords.longitude.toFixed(6);
-                    statusEl.textContent = "✅ تم تحديد موقعك الجغرافي بنجاح.";
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    document.getElementById("latitude").value = lat.toFixed(6);
+                    document.getElementById("longitude").value = lng.toFixed(6);
+
+                    // تحديث الدبوس والخريطة تلقائياً
+                    locationMarker.setLatLng([lat, lng]);
+                    locationMarker.bindPopup("<b>✅ موقعك الفعلي المحدد</b><br>" + lat.toFixed(5) + ", " + lng.toFixed(5)).openPopup();
+                    citizenMap.setView([lat, lng], 16);
+
+                    statusEl.textContent = "✅ تم التقاط موقعك الجغرافي وتحديث الخريطة بنجاح.";
                     statusEl.className = "text-[11px] text-emerald-700 font-bold";
                 },
                 function () {
-                    statusEl.textContent = "⚠️ تعذر تحديد الموقع تلقائياً. يرجى السماح بصلاحية الموقع للمتصفح أو إدخال الإحداثيات يدوياً.";
+                    statusEl.textContent = "⚠️ تعذر تحديد الموقع تلقائياً. يرجى السماح بصلاحية الموقع للمتصفح والمحاولة مجدداً.";
                     statusEl.className = "text-[11px] text-red-600 font-bold";
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
