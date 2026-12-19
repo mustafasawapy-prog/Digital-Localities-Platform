@@ -1,13 +1,16 @@
+import json
 import os
 import random
 import shutil
 import smtplib
 import string
+from collections import Counter
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Optional
 
+import requests
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,11 +25,14 @@ os.makedirs("static/uploads", exist_ok=True)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
-# إعدادات البريد الإلكتروني (SMTP)
-SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_EMAIL = os.getenv("SMTP_EMAIL", "")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+# إعدادات البريد الإلكتروني: الأولوية لـ HTTP API (مفتوح دائماً)، ثم SMTP كبديل
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+SMTP_EMAIL = os.getenv("SMTP_EMAIL", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
+SENDER_EMAIL = os.getenv("SENDER_EMAIL", SMTP_EMAIL or "onboarding@resend.dev").strip()
 
 # تهيئة قاعدة البيانات وإنشاء الحسابات الافتراضية
 init_db()
@@ -62,40 +68,164 @@ def analyze_priority(category: str, description: str) -> str:
 
 
 def send_email_notification(to_email: str, subject: str, html_body: str) -> bool:
-    """إرسال بريد إلكتروني عبر SMTP مع تنظيف المسافات ودعم المنفذ 587 و 465"""
-    smtp_email = SMTP_EMAIL.strip()
-    smtp_password = SMTP_PASSWORD.replace(" ", "").strip()
+    """إرسال الإشعارات عبر Brevo أو Resend (منفذ 443) لتجنب حجب SMTP، مع بقاء SMTP كاحتياطي"""
+    if not to_email:
+        return False
 
-    if not smtp_email or not smtp_password:
-        print(f"[Email Simulation] Missing SMTP_EMAIL or SMTP_PASSWORD. To: {to_email} | Subject: {subject}")
+    # 1. المحاولة عبر Brevo HTTP API (الأفضل للمرسِل الشخصي على Gmail بعد توثيقه)
+    if BREVO_API_KEY:
+        try:
+            resp = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "accept": "application/json",
+                    "api-key": BREVO_API_KEY,
+                    "content-type": "application/json",
+                },
+                json={
+                    "sender": {"name": "منصة المحليات الرقمية", "email": SENDER_EMAIL},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_body,
+                },
+                timeout=15,
+            )
+            if resp.status_code in (200, 201, 202):
+                print(f"[Email Success - Brevo] Sent to: {to_email}")
+                return True
+            print(f"[Email Error - Brevo] Status {resp.status_code}: {resp.text}")
+        except Exception as e:
+            print(f"[Email Error - Brevo] {type(e).__name__}: {e}")
+
+    # 2. المحاولة عبر Resend HTTP API
+    if RESEND_API_KEY:
+        try:
+            resp = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": f"منصة المحليات الرقمية <{SENDER_EMAIL}>",
+                    "to": [to_email],
+                    "subject": subject,
+                    "html": html_body,
+                },
+                timeout=15,
+            )
+            if resp.status_code in (200, 201):
+                print(f"[Email Success - Resend] Sent to: {to_email}")
+                return True
+            print(f"[Email Error - Resend] Status {resp.status_code}: {resp.text}")
+        except Exception as e:
+            print(f"[Email Error - Resend] {type(e).__name__}: {e}")
+
+    # 3. البديل الاحتياطي عبر SMTP
+    if not SMTP_EMAIL or not SMTP_PASSWORD:
+        print(f"[Email Simulation] Configure BREVO_API_KEY / RESEND_API_KEY or SMTP credentials. To: {to_email}")
         return False
 
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"] = f"منصة المحليات الرقمية <{smtp_email}>"
+        msg["From"] = f"منصة المحليات الرقمية <{SMTP_EMAIL}>"
         msg["To"] = to_email
-
-        part_html = MIMEText(html_body, "html", "utf-8")
-        msg.attach(part_html)
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
 
         if SMTP_PORT == 465:
             with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, timeout=20) as server:
-                server.login(smtp_email, smtp_password)
-                server.sendmail(smtp_email, to_email, msg.as_string())
+                server.login(SMTP_EMAIL, SMTP_PASSWORD)
+                server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
         else:
             with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=20) as server:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
-                server.login(smtp_email, smtp_password)
-                server.sendmail(smtp_email, to_email, msg.as_string())
+                server.login(SMTP_EMAIL, SMTP_PASSWORD)
+                server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
 
-        print(f"[Email Success] Sent to: {to_email} | Subject: {subject}")
+        print(f"[Email Success - SMTP] Sent to: {to_email}")
         return True
     except Exception as e:
-        print(f"[Email Error] Failed to send to {to_email}: {type(e).__name__}: {e}")
+        print(f"[Email Error - SMTP] Failed to send to {to_email}: {type(e).__name__}: {e}")
         return False
+
+
+def build_analytics_and_ai_insights(reports: list, user: User) -> dict:
+    """حساب مؤشرات الأداء وتوليد توصيات الذكاء الاصطناعي حسب مستوى المسؤول"""
+    total = len(reports)
+    resolved = 0
+    admin_closed = 0
+    open_count = 0
+    high_priority_open = 0
+    categories = Counter()
+    districts = Counter()
+    ratings = []
+
+    for r in reports:
+        status_str = r.status or ""
+        categories[r.category or "أخرى"] += 1
+        districts[f"{r.governorate} - {r.district}"] += 1
+        if r.citizen_rating:
+            ratings.append(r.citizen_rating)
+
+        if "تم الحل" in status_str:
+            resolved += 1
+        elif "متوقف" in status_str or "إداري" in status_str or "اعتماد مالي" in status_str or "دون حل" in status_str:
+            admin_closed += 1
+        else:
+            open_count += 1
+            if "قصوى" in (r.ai_priority_label or ""):
+                high_priority_open += 1
+
+    resolution_rate = round((resolved / total) * 100, 1) if total > 0 else 0
+    avg_rating = round(sum(ratings) / len(ratings), 1) if ratings else 0
+
+    top_category, top_category_count = ("لا توجد بيانات", 0)
+    if categories:
+        top_category, top_category_count = categories.most_common(1)[0]
+
+    top_district, top_district_count = ("لا توجد بيانات", 0)
+    if districts:
+        top_district, top_district_count = districts.most_common(1)[0]
+
+    # توصيات الذكاء الاصطناعي لدعم اتخاذ القرار حسب الدور
+    ai_recommendations = []
+    if high_priority_open > 0:
+        ai_recommendations.append(
+            f"رصد الذكاء الاصطناعي {high_priority_open} بلاغاً مفتوحاً بدرجة (أولوية قصوى) تتطلب تحريك فرق الطوارئ فوراً لمنع تفاقم المخاطر بالشارع."
+        )
+    if top_category_count > 0:
+        ai_recommendations.append(
+            f"القطاع الأكثر ضغطاً في نطاقك هو ({top_category}) بعدد {top_category_count} بلاغ — يُوصى بتوجيه ميزانية الصيانة الوقائية والمعدات لهذا القطاع."
+        )
+    if admin_closed > 0:
+        ai_recommendations.append(
+            f"يوجد {admin_closed} بلاغاً متوقفاً أو مغلقاً لأسباب إدارية/مالية؛ يُوصى بالتنسيق بين الجهات المعنية لتذليل العقبات التمويلية والتنفيذية."
+        )
+    if user.role in ["ministry", "aca", "admin"] and top_district_count > 0:
+        ai_recommendations.append(
+            f"أعلى كثافة شكاوى على المستوى القومي مسجلة في ({top_district}) بعدد {top_district_count} بلاغ — يُوصى بالمتابعة الرقابية المباشرة ودعم الحي بموارد إضافية."
+        )
+    if not ai_recommendations:
+        ai_recommendations.append(
+            "الأداء مستقر حالياً؛ سيقوم الذكاء الاصطناعي بتحليل أنماط الشكاوى فور تسجيل بلاغات جديدة وتقديم توصيات استباقية."
+        )
+
+    return {
+        "total": total,
+        "open_count": open_count,
+        "resolved": resolved,
+        "admin_closed": admin_closed,
+        "high_priority_open": high_priority_open,
+        "resolution_rate": resolution_rate,
+        "avg_rating": avg_rating,
+        "top_category": top_category,
+        "category_labels": list(categories.keys()),
+        "category_values": list(categories.values()),
+        "ai_recommendations": ai_recommendations,
+    }
 
 
 # ==================== بوابة المواطن ====================
@@ -165,7 +295,7 @@ async def submit_report(
             <li><strong>رقم التتبع:</strong> {tracking_code}</li>
             <li><strong>التصنيف:</strong> {category}</li>
             <li><strong>المحافظة / الحي:</strong> {governorate} - {district}</li>
-            <li><strong>درجة الأولوية:</strong> {priority}</li>
+            <li><strong>درجة الأولوية (AI):</strong> {priority}</li>
         </ul>
         <p>يمكنكم متابعة حالة البلاغ وتقييم الخدمة فور حلها عبر رقم التتبع.</p>
     </div>
@@ -266,13 +396,37 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
     reports = query.order_by(Report.created_at.desc()).all()
     logs = db.query(AuditLog).order_by(AuditLog.timestamp.desc()).limit(20).all()
 
+    analytics = build_analytics_and_ai_insights(reports, user)
+
+    # تجهيز بيانات الخريطة بصيغة JSON آمنة لضمان ظهور جميع الدبابيس بدون أخطاء
+    map_points = []
+    for rep in reports:
+        try:
+            lat = float(rep.latitude) if rep.latitude is not None else 30.0444
+            lng = float(rep.longitude) if rep.longitude is not None else 31.2357
+        except (TypeError, ValueError):
+            lat, lng = 30.0444, 31.2357
+
+        map_points.append({
+            "code": rep.tracking_code,
+            "category": rep.category,
+            "district": f"{rep.governorate} - {rep.district}",
+            "status": rep.status,
+            "priority": rep.ai_priority_label or "أولوية عادية",
+            "lat": lat,
+            "lng": lng,
+        })
+
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
         context={
             "user": user,
             "reports": reports,
-            "logs": logs
+            "logs": logs,
+            "analytics": analytics,
+            "reports_json": json.dumps(map_points, ensure_ascii=False),
+            "analytics_json": json.dumps(analytics, ensure_ascii=False),
         }
     )
 
