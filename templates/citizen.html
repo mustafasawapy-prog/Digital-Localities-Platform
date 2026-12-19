@@ -17,21 +17,15 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- الشريط العلوي -->
+    <!-- الشريط العلوي (تم حذف زر بوابة القيادة الرقمية) -->
     <header class="bg-slate-900 text-white shadow-md border-b-4 border-amber-500">
-        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
-            <div class="flex items-center gap-3">
-                <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" onerror="this.style.display='none'"
-                     class="w-12 h-12 rounded-xl bg-white p-1 object-contain shadow">
-                <div>
-                    <h1 class="text-lg sm:text-xl font-extrabold text-amber-400">منصة المحليات الرقمية</h1>
-                    <p class="text-xs text-slate-300">بوابة المواطن لتقديم البلاغات ومتابعة حلها إلكترونياً</p>
-                </div>
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
+            <img src="/static/logo.png" alt="شعار منصة المحليات الرقمية" onerror="this.style.display='none'"
+                 class="w-12 h-12 rounded-xl bg-white p-1 object-contain shadow">
+            <div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-amber-400">منصة المحليات الرقمية</h1>
+                <p class="text-xs text-slate-300">بوابة المواطن لتقديم البلاغات ومتابعة حلها إلكترونياً</p>
             </div>
-            <a href="/gov-portal-2027"
-               class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 font-bold text-xs px-3 py-2 rounded-lg transition">
-                🔐 بوابة القيادات والرقابة
-            </a>
         </div>
     </header>
 
@@ -56,7 +50,7 @@
                     </div>
                     {% if success_priority %}
                     <p class="text-xs font-bold pt-2">
-                        🤖 درجة الأولوية المحددة تلقائياً:
+                        🤖 درجة الأولوية المحددة تلقائياً بالذكاء الاصطناعي:
                         <span class="inline-block px-2.5 py-0.5 rounded-full {{ 'bg-red-100 text-red-800' if 'قصوى' in success_priority else 'bg-amber-100 text-amber-800' }}">
                             {{ success_priority }}
                         </span>
@@ -222,7 +216,6 @@
                         </button>
                     </div>
 
-                    <!-- الخريطة التفاعلية للعرض فقط -->
                     <div id="citizenMap" class="border border-slate-300 shadow-inner"></div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -259,7 +252,6 @@
     </footer>
 
     <script>
-        // تهيئة خريطة المواطن (للعرض فقط - الدبوس غير قابل للسحب ولا يتغير بالنقر)
         const defaultLat = 30.0444;
         const defaultLng = 31.2357;
 
@@ -275,6 +267,8 @@
         const locationMarker = L.marker([defaultLat, defaultLng], {
             draggable: false
         }).addTo(citizenMap).bindPopup("<b>اضغط على زر (تحديد موقعي الحالي تلقائياً)</b><br>لتحديث الدبوس بموقعك الفعلي.");
+
+        setTimeout(() => citizenMap.invalidateSize(), 300);
 
         function getLocation() {
             const statusEl = document.getElementById("gpsStatus");
@@ -294,7 +288,6 @@
                     document.getElementById("latitude").value = lat.toFixed(6);
                     document.getElementById("longitude").value = lng.toFixed(6);
 
-                    // تحديث الدبوس والخريطة تلقائياً
                     locationMarker.setLatLng([lat, lng]);
                     locationMarker.bindPopup("<b>✅ موقعك الفعلي المحدد</b><br>" + lat.toFixed(5) + ", " + lng.toFixed(5)).openPopup();
                     citizenMap.setView([lat, lng], 16);
