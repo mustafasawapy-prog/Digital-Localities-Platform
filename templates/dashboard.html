@@ -5,23 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>لوحة القيادة والرقابة - منصة المحليات الرقمية</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <!-- مكتبة الخرائط التفاعلية Leaflet -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- مكتبة الرسوم البيانية Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        #reportsMap { height: 380px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+        body { font-family: 'Cairo', sans-serif; }
+        #reportsMap { height: 400px; width: 100%; border-radius: 0.75rem; z-index: 1; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+<body class="bg-slate-100 text-slate-800 min-h-screen">
 
     <!-- الشريط العلوي -->
-    <header class="bg-slate-900 text-white shadow-md">
+    <header class="bg-slate-900 text-white shadow-md border-b-4 border-amber-500">
         <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center gap-3">
                 <img src="/static/logo.png" alt="Logo" onerror="this.style.display='none'" class="w-10 h-10 rounded-full bg-white p-0.5 object-contain">
                 <div>
-                    <h1 class="text-lg font-extrabold text-amber-400">منصة المحليات الرقمية — لوحة القيادة والرقابة</h1>
-                    <p class="text-xs text-slate-300">مرحبًا: <strong>{{ user.full_name }}</strong> ({{ user.role_title }})</p>
+                    <h1 class="text-lg font-extrabold text-amber-400">منصة المحليات الرقمية — لوحة القيادة والرقابة والتحليلات</h1>
+                    <p class="text-xs text-slate-300">
+                        مرحبًا: <strong>{{ user.full_name }}</strong> ({{ user.role_title }}) |
+                        نطاق الصلاحية:
+                        <strong class="text-amber-300">
+                            {% if user.district and user.district != 'الكل' %}حي {{ user.district }} ({{ user.governorate }})
+                            {% elif user.governorate and user.governorate != 'الكل' %}محافظة {{ user.governorate }}
+                            {% else %}جميع محافظات الجمهورية{% endif %}
+                        </strong>
+                    </p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -39,36 +51,75 @@
 
     <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-        <!-- ملخص سريع -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- بطاقات مؤشرات الأداء (KPIs) حسب نطاق المسؤول -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-slate-900">
-                <p class="text-xs text-slate-500 font-bold">إجمالي البلاغات المعروضة</p>
-                <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ reports|length }}</p>
+                <p class="text-xs text-slate-500 font-bold">إجمالي البلاغات</p>
+                <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ analytics.total }}</p>
             </div>
-            <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-amber-500">
-                <p class="text-xs text-slate-500 font-bold">نطاق الصلاحية</p>
-                <p class="text-sm font-extrabold text-slate-800 mt-2">
-                    {% if user.district and user.district != 'الكل' %}
-                        حي {{ user.district }} ({{ user.governorate }})
-                    {% elif user.governorate and user.governorate != 'الكل' %}
-                        محافظة {{ user.governorate }}
-                    {% else %}
-                        جميع محافظات الجمهورية
-                    {% endif %}
-                </p>
+            <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-blue-600">
+                <p class="text-xs text-slate-500 font-bold">مفتوحة / قيد التنفيذ</p>
+                <p class="text-2xl font-extrabold text-blue-700 mt-1">{{ analytics.open_count }}</p>
             </div>
             <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-emerald-600">
-                <p class="text-xs text-slate-500 font-bold">آخر تحديث للنظام</p>
-                <p class="text-sm font-extrabold text-emerald-700 mt-2">متصل بقاعدة البيانات الدائمة</p>
+                <p class="text-xs text-slate-500 font-bold">تم حلها وإغلاقها</p>
+                <p class="text-2xl font-extrabold text-emerald-700 mt-1">{{ analytics.resolved }}</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-purple-600">
+                <p class="text-xs text-slate-500 font-bold">مغلقة/متوقفة إدارياً</p>
+                <p class="text-2xl font-extrabold text-purple-700 mt-1">{{ analytics.admin_closed }}</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border-r-4 border-amber-500 col-span-2 lg:col-span-1">
+                <p class="text-xs text-slate-500 font-bold">نسبة الإنجاز / التقييم</p>
+                <p class="text-xl font-extrabold text-amber-600 mt-1">{{ analytics.resolution_rate }}% <span class="text-xs text-slate-500">| ⭐ {{ analytics.avg_rating }}</span></p>
             </div>
         </div>
 
-        <!-- خريطة التوزيع الجغرافي للبلاغات (للمسؤولين التنفيذيين والرقابيين) -->
+        <!-- قسم الذكاء الاصطناعي لدعم اتخاذ القرار -->
+        <section class="bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-2xl shadow-md p-5 border border-amber-500/40">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🤖</span>
+                    <div>
+                        <h2 class="text-base font-extrabold text-amber-400">محرك الذكاء الاصطناعي لدعم اتخاذ القرار</h2>
+                        <p class="text-xs text-slate-300">تحليل فوري لأنماط الشكاوى في نطاق صلاحيتك لتحسين الخدمات المقدمة للمواطن في الشارع المصري.</p>
+                    </div>
+                </div>
+                <span class="bg-red-600/90 text-white text-xs font-extrabold px-3 py-1 rounded-full">
+                    🚨 بلاغات أولوية قصوى مفتوحة: {{ analytics.high_priority_open }}
+                </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {% for rec in analytics.ai_recommendations %}
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs leading-relaxed text-slate-100">
+                    💡 {{ rec }}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- الرسوم البيانية التحليلية -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl shadow-sm border p-5">
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">📊 توزيع حالات البلاغات (مفتوحة / تم حلها / أسباب إدارية)</h3>
+                <div class="h-64 flex items-center justify-center">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border p-5">
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">📈 توزيع البلاغات حسب القطاع (أكثر قطاع ضغطاً: {{ analytics.top_category }})</h3>
+                <div class="h-64">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- خريطة التوزيع الجغرافي للبلاغات (لجميع المسؤولين التنفيذيين والرقابيين) -->
         <section class="bg-white rounded-2xl shadow-sm border p-5 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <div>
-                    <h2 class="text-base font-extrabold text-slate-900">🗺️ الخريطة التفاعلية لمواقع البلاغات</h2>
-                    <p class="text-xs text-slate-500">اضغط على أي علامة لعرض تفاصيل البلاغ وفتح مسار التوجه عبر خرائط جوجل.</p>
+                    <h2 class="text-base font-extrabold text-slate-900">🗺️ خريطة التوزيع الجغرافي لجميع البلاغات</h2>
+                    <p class="text-xs text-slate-500">تظهر كافة البلاغات المسجلة في نطاق صلاحيتك. اضغط على أي نقطة لفتح التفاصيل ومسار خرائط جوجل.</p>
                 </div>
                 <div class="flex items-center gap-3 text-xs font-bold">
                     <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> أولوية قصوى</span>
@@ -116,7 +167,6 @@
                                     📱 {{ rep.phone }}
                                 </p>
 
-                                <!-- إظهار الموقع الجغرافي (GPS) ورابط خرائط جوجل للمسؤول التنفيذي -->
                                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
                                     <a href="https://www.google.com/maps?q={{ rep.latitude }},{{ rep.longitude }}" target="_blank"
                                        class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1 rounded-lg shadow-sm transition">
@@ -147,17 +197,16 @@
                                     <select name="new_status" required class="w-full border rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
                                         <option value="قيد التنفيذ" {{ 'selected' if 'قيد التنفيذ' in rep.status }}>🔵 جاري التنفيذ الميداني</option>
                                         <option value="تم الحل" {{ 'selected' if 'تم الحل' in rep.status }}>🟢 تم الحل والإغلاق</option>
-                                        <option value="متوقف (يتطلب اعتماد مالي/جهة أخرى)" {{ 'selected' if 'متوقف' in rep.status }}>🟣 متوقف</option>
+                                        <option value="متوقف (يتطلب اعتماد مالي/أسباب إدارية)" {{ 'selected' if 'متوقف' in rep.status or 'إداري' in rep.status }}>🟣 مغلق/متوقف لأسباب إدارية</option>
                                     </select>
                                     <input type="text" name="status_reason" value="{{ rep.status_reason }}" placeholder="تفاصيل الحل أو السبب..." class="w-full border rounded-lg px-2 py-1.5 text-xs">
                                     <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold py-1.5 rounded-lg text-xs">
-                                        تحديث وإرسال بريد إلكتروني للمواطن
+                                        تحديث وإرسال إشعار للمواطن
                                     </button>
                                 </form>
                                 {% endif %}
                             </div>
 
-                            <!-- زر حذف البلاغ يظهر فقط لأدمن الوزارة -->
                             {% if user.role == 'admin' %}
                             <form action="/delete-report/{{ rep.id }}" method="post"
                                   onsubmit="return confirm('هل أنت متأكد من حذف البلاغ رقم {{ rep.tracking_code }} نهائيًا؟');"
@@ -201,65 +250,83 @@
     </main>
 
     <script>
-        // تهيئة خريطة البلاغات العامة في لوحة القيادة والرقابة
-        const reportsData = [
-            {% for rep in reports %}
-            {
-                code: {{ rep.tracking_code | tojson }},
-                category: {{ rep.category | tojson }},
-                district: {{ (rep.governorate ~ " - " ~ rep.district) | tojson }},
-                status: {{ rep.status | tojson }},
-                priority: {{ rep.ai_priority_label | tojson }},
-                lat: {{ rep.latitude }},
-                lng: {{ rep.longitude }}
-            }{% if not loop.last %},{% endif %}
-            {% endfor %}
-        ];
+        // قراءة البيانات المرسلة من السيرفر بأمان (JSON)
+        const reportsData = {{ reports_json | safe }};
+        const analyticsData = {{ analytics_json | safe }};
 
+        // 1. رسم خريطة البلاغات العامة
         const reportsMap = L.map('reportsMap').setView([30.0444, 31.2357], 11);
-
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors'
         }).addTo(reportsMap);
 
         const markers = [];
-
         reportsData.forEach(function (rep) {
-            if (!rep.lat || !rep.lng) return;
-
             const isHigh = rep.priority && rep.priority.includes('قصوى');
-            const color = isHigh ? '#dc2626' : '#f59e0b';
-
             const marker = L.circleMarker([rep.lat, rep.lng], {
                 radius: 9,
-                fillColor: color,
+                fillColor: isHigh ? '#dc2626' : '#f59e0b',
                 color: '#0f172a',
                 weight: 2,
                 opacity: 1,
-                fillOpacity: 0.9
+                fillOpacity: 0.92
             }).addTo(reportsMap);
 
-            const popupHtml = `
-                <div dir="rtl" style="font-family: Tahoma, Arial, sans-serif; min-width: 180px; text-align: right;">
-                    <div style="font-weight: bold; font-size: 13px; margin-bottom: 4px;">${rep.code} - ${rep.category}</div>
+            marker.bindPopup(`
+                <div dir="rtl" style="font-family: Cairo, Tahoma, sans-serif; min-width: 190px; text-align: right;">
+                    <div style="font-weight: 800; font-size: 13px; margin-bottom: 4px;">${rep.code} — ${rep.category}</div>
                     <div style="font-size: 11px; color: #334155;">📍 ${rep.district}</div>
                     <div style="font-size: 11px; color: #334155;">📌 الحالة: <b>${rep.status}</b></div>
                     <div style="font-size: 11px; margin-top: 6px;">
                         <a href="https://www.google.com/maps?q=${rep.lat},${rep.lng}" target="_blank"
                            style="color: #2563eb; font-weight: bold; text-decoration: underline;">
-                           فتح في خرائط جوجل
+                           🗺️ فتح في خرائط جوجل
                         </a>
                     </div>
                 </div>
-            `;
-            marker.bindPopup(popupHtml);
+            `);
             markers.push(marker);
         });
 
-        if (markers.length > 0) {
-            const group = new L.featureGroup(markers);
-            reportsMap.fitBounds(group.getBounds().pad(0.2));
-        }
+        setTimeout(() => {
+            reportsMap.invalidateSize();
+            if (markers.length > 0) {
+                const group = new L.featureGroup(markers);
+                reportsMap.fitBounds(group.getBounds().pad(0.25));
+            }
+        }, 300);
+
+        // 2. رسم بياني لحالات البلاغات
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['مفتوحة / قيد التنفيذ', 'تم حلها وإغلاقها', 'مغلقة / متوقفة لأسباب إدارية'],
+                datasets: [{
+                    data: [analyticsData.open_count, analyticsData.resolved, analyticsData.admin_closed],
+                    backgroundColor: ['#2563eb', '#059669', '#7c3aed']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // 3. رسم بياني لتوزيع البلاغات حسب القطاع
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: analyticsData.category_labels,
+                datasets: [{
+                    label: 'عدد البلاغات',
+                    data: analyticsData.category_values,
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
     </script>
 </body>
 </html>
